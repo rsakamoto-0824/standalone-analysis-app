@@ -9,18 +9,20 @@ if nargin<6 || isempty(parameters), parameters=struct(); end
 if nargin<7, search=[]; end
 % categorical（省略可）：質的変数の情報 struct('Mask', 説明変数ごとの論理値, 'Levels', 水準の一覧)。すべての回帰方式で使う（Pro 版）。
 % extra（省略可）：Loss（struct('Type', 'squared' / 'quantile', 'Quantile', τ)。GPR 以外の方式で使う）と
-%                  Order（CatBoost の並べ替えに使う、行ごとの値。CatBoost だけで使う）。
+%                  Order（CatBoost の並べ替えに使う、行ごとの値。CatBoost だけで使う）、
+%                  SplitOrder（時系列の交差検証の順の値。ハイパーパラメータの探索の分割に使う。Pro 版）。
 if nargin<8, categorical=[]; end
 if nargin<9 || isempty(extra), extra=struct(); end
 loss=struct('Type','squared','Quantile',NaN); order=[];
 if isfield(extra,'Loss') && ~isempty(extra.Loss), loss=extra.Loss; end
 if isfield(extra,'Order'), order=extra.Order(:); end
+split_order=[]; if isfield(extra,'SplitOrder'), split_order=extra.SplitOrder(:); end
 if ~ismember(loss.Type,{'squared','quantile'}), error('modeling:loss','損失関数は二乗誤差または分位点を指定してください。'); end
 if strcmp(loss.Type,'squared'), loss.Quantile=NaN; end
 available=[{'gpr'},ProcessRegressionModel.METHODS];
 if isempty(regressors) || ~all(ismember(regressors,available)), error('modeling:regressors','比較する回帰方式を選択してください。'); end
 conditions=struct('Kernel',{},'FitMethod',{},'Regressor',{},'Components',{},'Trees',{},'Parameters',{},'Search',{},'Categorical',{}, ...
-    'Loss',{},'Order',{});
+    'Loss',{},'Order',{},'SplitOrder',{});
 for index=1:numel(regressors)
     method=regressors{index}; candidates={method}; fit='-'; values=struct(); method_search=[]; method_trees=trees;
     if strcmp(method,'gpr')
@@ -41,7 +43,7 @@ for index=1:numel(regressors)
         method_order=[]; if strcmp(method,'catboost'), method_order=order; end
         conditions(end+1)=struct('Kernel',candidates{kernel},'FitMethod',fit,'Regressor',method,'Components',components, ...
             'Trees',method_trees,'Parameters',values,'Search',method_search,'Categorical',categoricalFor(categorical), ...
-            'Loss',method_loss,'Order',method_order); %#ok<AGROW>
+            'Loss',method_loss,'Order',method_order,'SplitOrder',split_order); %#ok<AGROW>
     end
 end
 end

@@ -42,8 +42,11 @@ for column = 1:numel(names)
 end
 missing_rows = find(any(isnan(matrix), 2));
 if ~allow_missing && ~isempty(missing_rows)
-    error('extract_numeric_columns:missingRows', '欠損値を含む元ファイルの行番号: %s', ...
-        strjoin(string(source.RowNumbers(missing_rows)'), ', '));
+    shown = missing_rows(1:min(numel(missing_rows), 20)); more = '';
+    if numel(missing_rows) > numel(shown), more = sprintf(' ほか（全%d行）', numel(missing_rows)); end
+    error('extract_numeric_columns:missingRows', ['欠損値を含む元ファイルの行番号: %s%s。' ...
+        '学習画面では、①の「欠損値の扱い」タブで、その行を除くか、値を埋められます。'], ...
+        strjoin(string(source.RowNumbers(shown)'), ', '), more);
 end
 if any(isinf(matrix(:)))
     rows = find(any(isinf(matrix), 2));

@@ -31,6 +31,7 @@ step('データの傾向：単変量・Pro 版の10種類・一括描画と結�
 step('汎用回帰：GPR・重回帰・PLS・ランダムフォレスト・バギング木の比較と保存', @checkGeneric);
 step('Pro版の回帰：EBM・XGBoost・LightGBM・CatBoost・ハイパーパラメータ探索・目的変数ごとの並べ替え', @checkBoosting);
 step('Pro版のGPR：加法カーネル・質的変数（Lot）・変数重要度（Permutation Importance・VIP）', @checkProGpr);
+step('欠損値の扱い・時系列の交差検証・分位点の重ね描き・SHAP交互作用（Pro版）', @checkMissingTimeQuantileShap);
 step('炉内補間：2Run・6方式・目的変数ごとの棒グラフ・保存', @checkFurnace);
 step('保存モデルで推定・SHAP：評価つき・SHAP依存図', @checkPredict);
 step('保存モデルで推定・SHAP：起動中のモデル・質的変数のモデル', @checkShapPage);
@@ -406,6 +407,56 @@ if ~all(results.Passed), error('run_app_flow_check:failed', '失敗した確認�
         % 後の確認は Generic サンプルを使うため、開き直す（学習結果の一覧は残る）。
         page.openSample(); page.selectPredictors({'X1', 'X2', 'X3'}); page.selectTargets({'Y1'});
     end
+    function checkMissingTimeQuantileShap()
+        app.selectPage('generic'); page = app.page('generic');
+        % 空欄のある CSV：T（時間の順）、X1〜X3、Y1。X2 に3個、Y1 に2個の空欄。
+        rng(11); n = 60; t = (1:n)'; x = rand(n, 3); y = 2 * x(:, 1) + x(:, 2) .* x(:, 3) + 0.05 * t / n + 0.1 * randn(n, 1);
+        csv = fullfile(work, 'missing.csv'); file_id = fopen(csv, 'w'); fprintf(file_id, 'T,X1,X2,X3,Y1\n');
+        for row = 1:n
+            cells = {sprintf('%d', t(row)), sprintf('%.6f', x(row, 1)), sprintf('%.6f', x(row, 2)), sprintf('%.6f', x(row, 3)), sprintf('%.6f', y(row))};
+            if ismember(row, [5, 17, 33]), cells{3} = ''; end
+            if ismember(row, [8, 40]), cells{5} = ''; end
+            fprintf(file_id, '%s\n', strjoin(cells, ','));
+        end
+        fclose(file_id);
+        page.Source.open(csv, 1, 1); page.selectPredictors({'X1', 'X2', 'X3'}); page.selectTargets({'Y1'});
+        page.Regressors.gpr.Value = false; page.Regressors.linear.Value = true; page.Regressors.linear.ValueChangedFcn([], []);
+        page.UseCrossValidation.Value = false; page.ComputeShap.Value = false; page.ComputeShap.ValueChangedFcn([], []);
+        assert(isequal(cell2mat(page.MissingPanel.Table.Data(:, 2))', [0, 0, 3, 0, 2]), '欠損値の扱いの表の空欄の数が違います。');
+        expectAlert(@() page.runModeling(), '欠損値の扱い');
+        % Y1 が空欄の行を除き、X2 は平均値で埋める（Pro 版）。
+        page.MissingPanel.setRule('Y1', 'drop'); page.MissingPanel.setRule('X2', 'mean');
+        before = numel(page.Records); page.runModeling(); record = page.Records{end};
+        assert(numel(page.Records) == before + 1 && strcmp(record.Status, '成功') && numel(record.Actual) == n - 2 && ...
+            ~any(ismember(record.SourceRows, [9, 41])), '欠損値を除いて・埋めて学習できません。');
+        assert(contains(page.MissingPanel.Summary.Text, '2 行を除き、3 個'), '欠損値の扱いの要約が違います: %s', page.MissingPanel.Summary.Text);
+        % 時系列の交差検証（T の順、3分割）：最初の区間（約1/4）の行は予測なし。
+        page.UseCrossValidation.Value = true; page.Folds.Value = 3; page.SplitMode.Value = page.SPLIT_TIME;
+        page.SplitOrder.Value = 'T'; page.SplitMode.ValueChangedFcn([], []);
+        assert(~logical(page.Seed.Enable) && logical(page.SplitOrder.Enable), '時系列のときの seed・順の列の有効・無効が違います。');
+        page.runModeling(); record = page.Records{end};
+        first_block = sum(floor((0:n - 3) * 4 / (n - 2)) == 0);  % 58行を4区間に分けたときの最初の区間の行数
+        assert(strcmp(record.Status, '成功') && contains(record.Scope, '時系列') && sum(isnan(record.Prediction)) == first_block && ...
+            isfinite(record.Metrics.Value(2)), '時系列の交差検証の結果が違います（予測なし %d 行）。', sum(isnan(record.Prediction)));
+        % 分位点の重ね描き：τ = 0.1 と 0.9 の重回帰を学習し、片方を選ぶと2本を重ねた図と要約の表が出る。
+        page.SplitMode.Value = page.SPLIT_RANDOM; page.UseCrossValidation.Value = false; page.SplitMode.ValueChangedFcn([], []);
+        page.LossChoice.Value = page.LOSS_QUANTILE; page.LossChoice.ValueChangedFcn([], []);
+        for tau = [0.1, 0.9]
+            page.QuantileLevel.Value = tau; page.runModeling();
+        end
+        page.selectRow(find(cellfun(@(item) item.Id, page.Records) == page.Records{end}.Id, 1));
+        assert(all(ismember({page.CHART_QUANTILE_SORTED, page.CHART_QUANTILE_ROWS}, page.Result.ChartNames)), '分位点の重ね描きの図がありません。');
+        band = page.Result.tableData(page.TABLE_QUANTILE);
+        assert(height(band) == 3 && band.("実測が範囲に入る割合")(3) > 0.6, '分位点の重ね描きの要約が違います。');
+        % SHAP の2次の交互作用（Pro 版）：選んだモデルで計算し、図と組ごとの表（3組）が出る。
+        page.computeShapInteractionForSelected();
+        pairs = page.Result.tableData(page.TABLE_SHAP_INTERACTION);
+        assert(any(strcmp(page.Result.ChartNames, page.CHART_SHAP_INTERACTION)) && height(pairs) == 3, 'SHAP の交互作用の図か表がありません。');
+        page.LossChoice.Value = page.LOSS_SQUARED; page.LossChoice.ValueChangedFcn([], []);
+        page.MissingPanel.setRule('Y1', 'keep'); page.MissingPanel.setRule('X2', 'keep');
+        page.openSample(); page.selectPredictors({'X1', 'X2', 'X3'}); page.selectTargets({'Y1'});
+        page.Regressors.linear.Value = false; page.Regressors.gpr.Value = true; page.Regressors.gpr.ValueChangedFcn([], []);
+    end
     function checkSobol()
         app.selectPage('sobol'); page = app.page('sobol');
         % データから：APC サンプルの CD_X を出力に、4列を入力にして、代替モデル（GPR）で求める。
@@ -600,6 +651,10 @@ if ~all(results.Passed), error('run_app_flow_check:failed', '失敗した確認�
         assert(strcmp(settings_button.Text, '7 設定'), '通常版の設定の番号が違います: %s', settings_button.Text);
         assert(~any(ismember({'sobol', 'causal', 'bayes', 'copula', 'shap'}, standard.Navigation.Keys)), '通常版のメニューに Pro 版の画面か古い SHAP 解析の画面があります。');
         standard_generic = standard.page('generic');
+        % 通常版の欠損値の扱いは「そのまま」「行を除く」だけ。時系列の交差検証と SHAP の交互作用はない。
+        assert(isequal(standard_generic.MissingPanel.Table.ColumnFormat{4}, {'そのまま', '行を除く'}) && isempty(standard_generic.SplitMode), ...
+            '通常版に欠損値の補間か時系列の交差検証があります。');
+        assert(isempty(findobj(standard_window, 'Type', 'uibutton', 'Text', 'SHAP交互作用（Pro版）')), '通常版に SHAP の交互作用のボタンがあります。');
         assert(~any(strcmp(standard_generic.Kernels.Items, 'additive')) && isempty(standard_generic.Qualitative), '通常版に加法カーネルか質的変数の欄があります。');
         % データのグラフは単変量の傾向だけ、汎用回帰は5方式（木の本数欄あり、ハイパーパラメータ欄なし）。
         % 通常版のグラフは単変量の傾向だけで、グラフの種類・列・群の分け方・群の数の欄を出さない。

@@ -20,7 +20,8 @@ for target = 1:numel(targets)
     actual = responses(:,target); report = []; trained = 0; shapped = 0; partial = 0;
     if options.Folds >= 2
         labels = cellstr("condition_" + string(1:count));
-        report = evaluate_kernel_candidates(inputs, actual, labels, options.Folds, options.Seed, options.Bins, @train, services.Predictor, @notifyCV);
+        split = struct('Mode', 'random', 'Order', []); if isfield(options, 'Split') && ~isempty(options.Split), split = options.Split; end
+        report = evaluate_kernel_candidates(inputs, actual, labels, options.Folds, options.Seed, options.Bins, @train, services.Predictor, @notifyCV, split);
         trained = trainings_per_target; partial = 0;
     end
     for candidate = 1:count
@@ -35,6 +36,7 @@ for target = 1:numel(targets)
                 record.Model = report.Models{candidate}; record.Prediction = report.OOFPredictions(:,candidate);
                 record.TrainingPrediction = report.TrainingPredictions(:,candidate); record.Details = report.Details{candidate};
                 record.Scope = sprintf('%d分割交差検証', options.Folds);
+                if strcmp(split.Mode, 'time'), record.Scope = sprintf('時系列の%d分割交差検証（最初の区間は評価しない）', options.Folds); end
                 record.FoldId = report.FoldId;
                 record.FoldMetrics = report.FoldMetrics(report.FoldMetrics.Kernel==labels{candidate},:);
                 record.FoldMetrics.Kernel(:) = string(modeling_condition_label(conditions(candidate)));
@@ -44,7 +46,9 @@ for target = 1:numel(targets)
                 record.Note = char(strjoin(string(warnings), ' / '));
                 record.Prediction = services.Predictor(record.Model, inputs); record.TrainingPrediction = record.Prediction;
             end
-            record.Metrics = evaluate_predictions(actual, record.Prediction, options.Bins);
+            % 時系列の交差検証では最初の区間の行に予測がない（NaN）ため、予測のある行で評価する。
+            evaluated = isfinite(record.Prediction);
+            record.Metrics = evaluate_predictions(actual(evaluated), record.Prediction(evaluated), options.Bins);
             record.TrainingMetrics = evaluate_predictions(actual, record.TrainingPrediction, options.Bins);
             record.Status = '成功';
             if isempty(report), trained = candidate; partial = 0; end
@@ -80,6 +84,7 @@ end
         condition = conditions(condition_index);
         % CatBoost の並べ替えの値は、交差検証で学習に使う行の分だけを渡す。
         if isfield(condition,'Order') && ~isempty(condition.Order), condition.Order = condition.Order(rows); end
+        if isfield(condition,'SplitOrder') && ~isempty(condition.SplitOrder), condition.SplitOrder = condition.SplitOrder(rows); end
         [model,warnings,details] = services.Trainer(x,y,condition,callback);
         trained = trained + 1; partial = 0;
     end

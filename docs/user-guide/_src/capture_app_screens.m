@@ -3,7 +3,8 @@ function capture_app_screens(edition, only)
 %   capture_app_screens            配布版（通常版）の画面を撮る（利用手順書・ビルド利用手順書で使用）
 %   capture_app_screens('pro', {'56-conditions-swing', '60-period-search', '70-expanded-pro-fit', '78-doe-pro', ...
 %       '81-data-pro-sets', '93-data-pro-alluvial', '82-data-pro-pca', '83-conditions-generic-pro', '84-search-results', '85-ebm-shapes', '66-wordcloud', ...
-%       '88-variables-qualitative', '89-sobol', '90-causal', '91-bayes', '92-copula'})
+%       '88-variables-qualitative', '89-sobol', '90-causal', '91-bayes', '92-copula', ...
+%       '94-missing-values', '95-time-cv', '96-quantile-band', '97-shap-interaction'})
 %                                  Pro版だけの画面（swingperiodic・周期の探索範囲・カーブ評価・拡張計画・データのグラフ・
 %                                  ブースティングとハイパーパラメータ探索・ワードクラウド）を撮る。only に名前を渡すと、その画像だけ保存する
 % 利用環境は Windows のため、Mac 特有の表示を画像に含めない。
@@ -136,6 +137,35 @@ if strcmp(edition, 'pro')
     for name = fieldnames(generic.Regressors)', generic.Regressors.(name{1}).Value = false; end
     generic.Regressors.gpr.Value = true; generic.Kernels.Value = {'additive'}; generic.Kernels.ValueChangedFcn([], []);
     generic.ComputeShap.Value = false; generic.runModeling();
+    % 欠損値の扱い・時系列の交差検証・分位点の重ね描き・SHAP の交互作用：空欄のある合成データ（T は時間の順）。
+    rng(11); n = 60; t = (1:n)'; x = rand(n, 3); y = 2 * x(:, 1) + x(:, 2) .* x(:, 3) + 0.05 * t / n + 0.1 * randn(n, 1);
+    missing_csv = fullfile(work, 'missing.csv'); file_id = fopen(missing_csv, 'w'); fprintf(file_id, 'T,X1,X2,X3,Y1\n');
+    for row = 1:n
+        cells = {sprintf('%d', t(row)), sprintf('%.6f', x(row, 1)), sprintf('%.6f', x(row, 2)), sprintf('%.6f', x(row, 3)), sprintf('%.6f', y(row))};
+        if ismember(row, [5, 17, 33]), cells{3} = ''; end
+        if ismember(row, [8, 40]), cells{5} = ''; end
+        fprintf(file_id, '%s\n', strjoin(cells, ','));
+    end
+    fclose(file_id);
+    generic.Source.open(missing_csv, 1, 1); generic.Qualitative.Value = {}; generic.selectPredictors({'X1', 'X2', 'X3'}); generic.selectTargets({'Y1'});
+    generic.MissingPanel.setRule('Y1', 'drop'); generic.MissingPanel.setRule('X2', 'mean');
+    generic.Steps.SelectedTab = generic.StepTabs.Data; generic.DataTabs.SelectedTab = generic.DataTabs.Children(3); snap('94-missing-values');
+    generic.DataTabs.SelectedTab = generic.DataTabs.Children(1);
+    for name = fieldnames(generic.Regressors)', generic.Regressors.(name{1}).Value = false; end
+    generic.Regressors.linear.Value = true; generic.Regressors.linear.ValueChangedFcn([], []);
+    generic.UseCrossValidation.Value = true; generic.Folds.Value = 3; generic.SplitMode.Value = generic.SPLIT_TIME;
+    generic.SplitOrder.Value = 'T'; generic.SplitMode.ValueChangedFcn([], []);
+    generic.Steps.SelectedTab = generic.StepTabs.Conditions; snap('95-time-cv');
+    generic.SplitMode.Value = generic.SPLIT_RANDOM; generic.UseCrossValidation.Value = false; generic.SplitMode.ValueChangedFcn([], []);
+    generic.LossChoice.Value = generic.LOSS_QUANTILE; generic.LossChoice.ValueChangedFcn([], []);
+    for tau = [0.1, 0.5, 0.9], generic.QuantileLevel.Value = tau; generic.runModeling(); end
+    generic.selectRow(numel(generic.Records)); band_tabs = generic.Result.ChartTabs.Children;
+    generic.Result.ChartTabs.SelectedTab = band_tabs(strcmp({band_tabs.Title}, generic.CHART_QUANTILE_SORTED)); snap('96-quantile-band');
+    % SHAP の交互作用は、交互作用を表せる GPR（squaredexponential）で求める（Y1 は X2 × X3 の積を含む）。
+    generic.LossChoice.Value = generic.LOSS_SQUARED; generic.LossChoice.ValueChangedFcn([], []);
+    generic.Regressors.linear.Value = false; generic.Regressors.gpr.Value = true; generic.Kernels.Value = {'squaredexponential'};
+    generic.Kernels.ValueChangedFcn([], []); generic.runModeling(); generic.selectRow(numel(generic.Records));
+    generic.computeShapInteractionForSelected(); snap('97-shap-interaction');
     app.selectPage('sobol'); sobol = app.page('sobol'); sobol.selectSource('data'); sobol.Source.open(sample, 'APC', 1);
     sobol.selectColumns('CD_X', {'SIN_TH', 'SIN_RN', 'NSG_TH', 'RESIST_TH'}); sobol.run(); snap('89-sobol');
     app.selectPage('causal'); causal = app.page('causal'); causal.Source.open(sample, 'APC', 1);
