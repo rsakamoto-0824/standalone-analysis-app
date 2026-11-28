@@ -9,6 +9,8 @@ classdef ModelingPage < AppPage
         Preview
         DataTabs
         Explorer
+        % 欠損値（空欄）の扱いを列ごとに選ぶ欄（①の「欠損値の扱い」タブ）。
+        MissingPanel
         Targets
         Mapper = []
         SwingMode = []
@@ -27,6 +29,9 @@ classdef ModelingPage < AppPage
         LossChoice = []
         QuantileLevel = []
         CatBoostOrder = []
+        % 交差検証の分け方（ランダム／時系列）と時系列の順の列（Pro 版）。
+        SplitMode = []
+        SplitOrder = []
         Hyper = []
         Kernels
         FitInfo
@@ -61,6 +66,17 @@ classdef ModelingPage < AppPage
         MODEL_TABLE_HEIGHT = 150
         SELECTED_ROW_COLOR = [0.80, 0.90, 1.00]
         CHART_COMPARISON = '条件の比較（RMSE）'
+        CHART_QUANTILE_SORTED = '分位点の重ね描き（予測の範囲）'
+        CHART_SHAP_INTERACTION = 'SHAP交互作用の強さ'
+        CHART_SHAP_INTERACTION_PAIRS = 'SHAP交互作用の依存図'
+        TABLE_SHAP_INTERACTION = 'SHAP交互作用（組ごと）'
+        TABLE_SHAP_INTERACTION_ROWS = 'SHAP交互作用（行ごと）'
+        SHAP_INTERACTION_ROWS = 100
+        SHAP_INTERACTION_BACKGROUND = 50
+        SHAP_INTERACTION_MAX_FEATURES = 10
+        SHAP_INTERACTION_PAIR_CHARTS = 3
+        CHART_QUANTILE_ROWS = '分位点の重ね描き（行の順）'
+        TABLE_QUANTILE = '分位点の重ね描き'
         CHART_PERIOD = '周期探索（周辺尤度）'
         TABLE_VERIFICATION = '保存後検証'
         TABLE_OUTPUT = '予測・SHAPの出力（入力と並べた表）'
@@ -80,6 +96,9 @@ classdef ModelingPage < AppPage
         LOSS_QUANTILE = '分位点（ピンボール損失。分位点回帰）'
         DEFAULT_QUANTILE = 0.9
         ORDER_NONE = '（指定しない：乱数の順）'
+        SPLIT_RANDOM = 'ランダムに分ける'
+        SPLIT_TIME = '時系列（前の行で学習）'
+        TIME_BY_ROWS = '(行の順番)'
         OUTPUT_FILE_PREFIX = 'Prediction_SHAP'
     end
     methods
@@ -124,14 +143,15 @@ classdef ModelingPage < AppPage
                 catch err
                     page.goTo('Variables'); rethrow(err);
                 end
-                data = page.Source.Data; settings = page.settings();
+                [data, missing_report] = page.workingData(); settings = page.settings();
                 if settings.Bins > 0, validate_bin_count(settings.Bins, 'AnalysisApp'); end
                 [inputs, responses, names, targets, levels] = modeling_input_data(data, page.currentMapping(), page.Targets.Value, page.qualitativeColumns());
                 conditions = page.conditions(numel(names), levels);
                 folds = page.validationFolds(numel(conditions));
                 page.checkRowCount(size(inputs, 1), folds);
                 period_options = page.periodOptions();
-                options = struct('Folds', folds, 'Seed', page.Seed.Value, 'Bins', settings.Bins, 'ComputeShap', page.ComputeShap.Value);
+                options = struct('Folds', folds, 'Seed', page.Seed.Value, 'Bins', settings.Bins, 'ComputeShap', page.ComputeShap.Value, ...
+                    'Split', page.splitSpec(data));
                 kind = page.Kind; trainer = page.App.Services.Trainer;
                 services = struct('Trainer', @(x, y, condition, callback) trainer(kind, x, y, names, condition, period_options, callback), ...
                     'Predictor', page.App.Services.Predictor, 'Shap', page.App.Services.Shap);
@@ -142,6 +162,11 @@ classdef ModelingPage < AppPage
                     @(event) page.reportProgress(dialog, event, started));
                 AnalysisController.closeProgress(dialog);
                 page.acceptRecords(records, data, period_options, toc(started));
+                if ~isempty(missing_report)
+                    info = missing_report.Properties.UserData;
+                    page.message(sprintf('欠損値の扱い：%d 行を除き、%d 個の空欄を埋めて学習しました（使った行 %d）。', info.DroppedRows, ...
+                        sum(missing_report.("処理した数")(missing_report.("扱い") ~= "drop")), info.RemainingRows));
+                end
             catch err
                 AnalysisController.closeProgress(dialog); page.showError(err);
             end
@@ -171,6 +196,67 @@ classdef ModelingPage < AppPage
             catch err
                 AnalysisController.closeProgress(dialog); page.showError(err);
             end
+        end
+        function computeShapInteractionForSelected(page)
+            % 選んだモデルの SHAP の2次の交互作用（Pro 版）。途中で止められる（行ごとに確かめる）。
+            dialog = [];
+            try
+                require_pro_feature('SHAP の交互作用');
+                [record, row] = page.selectedRecord();
+                limit = min(size(record.Inputs, 1), page.SHAP_INTERACTION_ROWS);
+                dialog = page.App.startProgress('SHAP の交互作用', '準備しています。', true);
+                model = record.Model; predictor = @(x) page.App.Services.Predictor(model, x);
+                background = record.Inputs;
+                options = struct('MaxBackground', page.SHAP_INTERACTION_BACKGROUND, 'Seed', page.settings().Seed, ...
+                    'Progress', AnalysisController.progressReporter(dialog, 'SHAP の交互作用の計算を中止しました。'));
+                record.ShapInteraction = calc_shap_interactions(predictor, background, record.Inputs(1:limit, :), record.InputNames, options);
+                page.Records{row} = record; page.App.Models.setRecord(record.Id, record);
+                AnalysisController.closeProgress(dialog);
+                page.selectRow(row);
+                tabs = page.Result.ChartTabs.Children; match = tabs(strcmp({tabs.Title}, page.CHART_SHAP_INTERACTION));
+                if ~isempty(match), page.Result.ChartTabs.SelectedTab = match(1); end
+                page.message(sprintf('SHAP の交互作用を計算しました（先頭%d行・背景 %d行）: %s', limit, record.ShapInteraction.BackgroundRows, page.recordLabel(record)));
+            catch err
+                AnalysisController.closeProgress(dialog); page.showError(err);
+            end
+        end
+        function showShapInteraction(page, record)
+            % SHAP の交互作用：強さの行列（対角は主効果、ほかは交互作用の平均の大きさ）、上位の組の依存図、組ごと・行ごとの表。
+            result = record.ShapInteraction; names = result.Names; M = numel(names); panel = page.Result;
+            ax = panel.addAxes(page.CHART_SHAP_INTERACTION);
+            imagesc(ax, result.MeanAbs); colorbar(ax); axis(ax, 'image');
+            ax.XTick = 1:M; ax.YTick = 1:M; ax.XTickLabel = names; ax.YTickLabel = names; ax.TickLabelInterpreter = 'none'; ax.XTickLabelRotation = 30;
+            for i = 1:M
+                for j = 1:M
+                    text(ax, j, i, sprintf('%.3g', result.MeanAbs(i, j)), 'HorizontalAlignment', 'center', 'FontSize', 8, 'Color', [0.1, 0.1, 0.1]);
+                end
+            end
+            title(ax, sprintf('SHAP交互作用の強さ（平均|Φ|。対角は主効果、ほかは組の交互作用の半分。%d行）', size(result.Values, 1)));
+            % 上位の組の依存図：横軸は1つ目の説明変数、縦軸は組の交互作用 2Φij、色は2つ目の説明変数。
+            count = min(page.SHAP_INTERACTION_PAIR_CHARTS, height(result.Pairs));
+            tab = panel.addChartTab(page.CHART_SHAP_INTERACTION_PAIRS); holder = uigridlayout(tab, [1, 1]); holder.Padding = [4, 4, 4, 4];
+            container = uipanel(holder, 'BorderType', 'none'); plots = uigridlayout(container, [1, count]); plots.Padding = [0, 0, 0, 0];
+            charts = {container}; chart_names = {page.CHART_SHAP_INTERACTION_PAIRS};
+            for index = 1:count
+                first = find(strcmp(names, result.Pairs.("説明変数1")(index))); second = find(strcmp(names, result.Pairs.("説明変数2")(index)));
+                pair = 2 * result.Values(:, first, second);
+                ax = uiaxes(plots); scatter(ax, result.Inputs(:, first), pair, 20, result.Inputs(:, second), 'filled');
+                scale = colorbar(ax); scale.Label.String = names{second}; scale.Label.Interpreter = 'none';
+                xlabel(ax, names{first}, 'Interpreter', 'none'); ylabel(ax, '交互作用 2Φ'); grid(ax, 'on');
+                title(ax, sprintf('%s × %s', names{first}, names{second}), 'Interpreter', 'none');
+                charts{end + 1} = ax; chart_names{end + 1} = sprintf('SHAP交互作用：%s × %s', names{first}, names{second}); %#ok<AGROW>
+            end
+            panel.registerCharts(charts, chart_names);
+            panel.setTable(page.TABLE_SHAP_INTERACTION, result.Pairs);
+            % 行ごとの表：主効果 Φii と、組の交互作用 2Φij（すべて足すと 予測 − 背景データの予測の平均）。
+            columns = {}; labels = {};
+            for i = 1:M, columns{end + 1} = result.Values(:, i, i); labels{end + 1} = ['主効果_' names{i}]; end %#ok<AGROW>
+            for i = 1:M - 1
+                for j = i + 1:M, columns{end + 1} = 2 * result.Values(:, i, j); labels{end + 1} = ['交互作用_' names{i} '_x_' names{j}]; end %#ok<AGROW>
+            end
+            rows_table = [table(result.Prediction, result.Base, 'VariableNames', {'予測', '背景データの予測の平均'}), ...
+                array2table([columns{:}], 'VariableNames', matlab.lang.makeUniqueStrings(matlab.lang.makeValidName(labels)))];
+            panel.setTable(page.TABLE_SHAP_INTERACTION_ROWS, rows_table);
         end
         function saveSelected(page)
             try
@@ -271,6 +357,8 @@ classdef ModelingPage < AppPage
             page.Preview = uitable(holder, 'RowName', 'numbered');
             chart_tab = uitab(page.DataTabs, 'Title', 'グラフで傾向を見る');
             page.Explorer = DataExplorer(page, chart_tab, page.isPro());
+            missing_tab = uitab(page.DataTabs, 'Title', '欠損値の扱い');
+            page.MissingPanel = MissingValuePanel(missing_tab, page.isPro(), @() page.variablesChanged());
             page.Source.PreviewTable = page.Preview; page.Source.LoadedFcn = @(data) page.dataLoaded(data);
             row = uigridlayout(grid, [1, 3]); row.Padding = [0, 0, 0, 0]; row.ColumnWidth = {'1x', 190, 220};
             uilabel(row, 'Text', sprintf('表は先頭%d行の表示です。学習には全行を使用します。「グラフで傾向を見る」で列の傾向を確認できます。', DataSourceControl.PREVIEW_ROWS));
@@ -353,7 +441,7 @@ classdef ModelingPage < AppPage
             tab = uitab(page.Steps, 'Title', '③ 条件を決めて実行'); page.StepTabs.Conditions = tab;
             with_hyper = strcmp(page.Kind, 'generic') && page.isPro();
             grid = uigridlayout(tab, [2, 2]); grid.RowHeight = {'1x', 44}; grid.ColumnWidth = {'1x', '1x'};
-            if with_hyper, grid.RowHeight = {225, '1x', 44}; end
+            if with_hyper, grid.RowHeight = {305, '1x', 44}; end
             left = AppPage.section(grid, 'モデルの条件'); page.buildModelConditions(left);
             page.buildEvaluationConditions(AppPage.section(grid, '評価とSHAPの条件'));
             if with_hyper
@@ -454,6 +542,8 @@ classdef ModelingPage < AppPage
         end
         function buildEvaluationConditions(page, parent)
             heights = {60, 30, 30, 30, 30};
+            % Pro 版：交差検証の分け方（ランダム／時系列）と時系列の順の列の2行。
+            if page.isPro(), heights = [heights, {30, 30}]; end
             with_period = strcmp(page.Kind, 'swing') && page.isPro();
             if with_period, heights = [heights, {26, 30, 30, 26, 30, 30, 30}]; end
             grid = uigridlayout(parent, [numel(heights) + 1, 2]); grid.RowHeight = [heights, {'1x'}]; grid.ColumnWidth = {'1.3x', '1x'};
@@ -464,10 +554,20 @@ classdef ModelingPage < AppPage
             page.UseCrossValidation.Layout.Column = [1, 2];
             [~, page.Folds] = AppPage.numberField(grid, '交差検証の分割数（2〜10）', page.DEFAULT_FOLDS, [2, 10], true);
             [~, page.Seed] = AppPage.numberField(grid, '分割の乱数seed', 0, [0, 2^32 - 1], true);
+            if page.isPro()
+                uilabel(grid, 'Text', '交差検証の分け方（Pro版）');
+                page.SplitMode = uidropdown(grid, 'Items', {page.SPLIT_RANDOM, page.SPLIT_TIME}, 'Value', page.SPLIT_RANDOM, ...
+                    'Tooltip', ['時系列：行を時系列の順に並べて「分割数＋1」個の区間に分け、前の区間までで学習して次の区間を予測します' ...
+                    '（未来の行を学習に使わない）。最初の区間の行は評価しません。ハイパーパラメータの探索も同じ分け方で比べます。']);
+                uilabel(grid, 'Text', '時系列の順の列');
+                page.SplitOrder = uidropdown(grid, 'Items', {page.TIME_BY_ROWS}, 'Value', page.TIME_BY_ROWS, ...
+                    'Tooltip', '日時・処理順などの列の小さい順に並べます（文字の列は文字の順）。指定しないときは、ファイルの行の順です。');
+            end
             page.ComputeShap = uicheckbox(grid, 'Text', sprintf('SHAPも計算する（先頭最大%d行。後から計算もできます）', page.App.Constants.MAX_SHAP_POINTS), ...
                 'Value', page.settings().ShowPlots);
             page.ComputeShap.Layout.Column = [1, 2];
             fields = {page.Folds, page.Seed, page.UseCrossValidation, page.ComputeShap};
+            if page.isPro(), fields = [fields, {page.SplitMode, page.SplitOrder}]; end
             for index = 1:numel(fields), fields{index}.ValueChangedFcn = @(~, ~) page.conditionsChanged(); end
             % 周期の探索範囲は Pro 版だけ（swingperiodic と SHAP のカーブ評価で使う）。
             if with_period, page.buildPeriodOptions(grid); end
@@ -493,12 +593,21 @@ classdef ModelingPage < AppPage
             grid = uigridlayout(tab, [4, 1]); grid.RowHeight = {22, page.MODEL_TABLE_HEIGHT, 34, '1x'}; page.ResultGrid = grid;
             uilabel(grid, 'Text', '学習したモデルの一覧（行をクリックすると、下に評価とグラフを表示します。以前の実行結果も残ります。比較は同じ目的変数・同じ評価データの中で行います）', 'FontWeight', 'bold');
             page.ModelTable = uitable(grid, 'Data', table(), 'RowName', {}, 'CellSelectionCallback', @(~, event) page.modelRowSelected(event));
-            row = uigridlayout(grid, [1, 6]); row.Padding = [0, 0, 0, 0]; row.ColumnWidth = {150, '1x', '1x', '1x', '1.2x', 100};
+            % Pro 版は「SHAP交互作用」のボタンの分だけ、ボタンの列を1つ増やす。
+            widths = {150, '1x', '1x', '1x', '1.2x', 100};
+            if page.isPro(), widths = {150, '1x', '1x', '1x', '1x', '1.2x', 100}; end
+            row = uigridlayout(grid, [1, numel(widths)]); row.Padding = [0, 0, 0, 0]; row.ColumnWidth = widths;
             page.ExpandButton = uibutton(row, 'state', 'Text', 'グラフを大きく表示', 'ValueChangedFcn', @(~, ~) page.toggleExpand(), ...
                 'Tooltip', 'モデルの一覧をたたみ、評価とグラフの表示を広げます。もう一度押すと戻ります。');
             AppPage.primaryButton(row, '選択モデルをMAT保存', @(~, ~) page.saveSelected());
             uibutton(row, 'Text', '選択モデルのSHAPを計算', 'ButtonPushedFcn', @(~, ~) page.computeShapForSelected(), ...
                 'Tooltip', 'SHAPをまだ計算していないモデル、または失敗したモデルで計算し直します。MAT保存は不要です。');
+            if page.isPro()
+                uibutton(row, 'Text', 'SHAP交互作用（Pro版）', 'ButtonPushedFcn', @(~, ~) page.computeShapInteractionForSelected(), ...
+                    'Tooltip', sprintf(['選んだモデルで、SHAP の2次の交互作用（2つの説明変数の組み合わせの効果）を求めます。' ...
+                    '説明変数は%d個まで、先頭%d行、背景データは学習データから%d行です。'], page.SHAP_INTERACTION_MAX_FEATURES, ...
+                    page.SHAP_INTERACTION_ROWS, page.SHAP_INTERACTION_BACKGROUND));
+            end
             uibutton(row, 'Text', '予測・SHAPを1ファイルに保存', 'ButtonPushedFcn', @(~, ~) page.exportOutput(), ...
                 'Tooltip', '選んだモデルについて、元データの説明変数・目的変数と、予測値・残差・SHAP値を並べた1つの表を CSV / Excel で保存します。');
             uibutton(row, 'Text', '一覧を保存', 'ButtonPushedFcn', @(~, ~) page.exportModelList());
@@ -537,9 +646,26 @@ classdef ModelingPage < AppPage
                 page.CatBoostOrder.Items = [{page.ORDER_NONE}, headers(:)']; page.CatBoostOrder.Value = order;
                 page.conditionsChanged();
             end
+            page.MissingPanel.setData(data);
+            if ~isempty(page.SplitOrder)
+                order = page.TIME_BY_ROWS; if any(strcmp(headers, page.SplitOrder.Value)), order = page.SplitOrder.Value; end
+                page.SplitOrder.Items = [{page.TIME_BY_ROWS}, headers(:)']; page.SplitOrder.Value = order;
+            end
             page.variablesChanged(); page.Explorer.setData(data);
             page.message(sprintf('%s を読み込みました（%d行）。次に「② 変数を選ぶ」で目的変数と説明変数を選びます。', ...
                 page.Source.fileName(), size(data.Cells, 1)));
+        end
+        function [data, report] = workingData(page)
+            % 学習に使うデータ：開いたデータに、①の「欠損値の扱い」（行を除く・埋める）を当てたもの。
+            [data, report] = page.MissingPanel.apply(page.Source.Data);
+        end
+        function count = workingRowCount(page)
+            % 状況の表示用の行数（扱いが処理できないときは、開いたデータの行数）。
+            try
+                data = page.workingData(); count = size(data.Cells, 1);
+            catch
+                count = size(page.Source.Data.Cells, 1);
+            end
         end
         function goTo(page, step)
             page.Steps.SelectedTab = page.StepTabs.(step);
@@ -606,7 +732,7 @@ classdef ModelingPage < AppPage
             end
         end
         function validateVariables(page)
-            data = page.Source.Data; constants = page.App.Constants;
+            data = page.workingData(); constants = page.App.Constants;
             if isempty(data), page.goTo('Data'); error('modeling:noData', '「① データを開く」で入力ファイルを開いてください。'); end
             targets = cellstr(string(page.Targets.Value));
             if isempty(targets), error('modeling:targets', '目的変数（予測したい列）を左の一覧から選んでください。'); end
@@ -633,7 +759,7 @@ classdef ModelingPage < AppPage
                 page.setState(page.SelectionState, '目的変数と説明変数を選んでください。', false);
             else
                 page.setState(page.SelectionState, sprintf(['選択中：目的変数 %d列 / 説明変数 %d列 / %d行。' ...
-                    '列の中身（数値・空欄・重複）は実行時に自動で確認します。'], targets, assigned, size(page.Source.Data.Cells, 1)), true);
+                    '列の中身（数値・空欄・重複）は実行時に自動で確認します。'], targets, assigned, page.workingRowCount()), true);
             end
         end
 
@@ -643,6 +769,12 @@ classdef ModelingPage < AppPage
             % 分割数と乱数seedは、交差検証で評価するときと、ハイパーパラメータを探索するときに使う。
             enabled = matlab.lang.OnOffSwitchState(page.UseCrossValidation.Value || page.isSearching());
             page.Folds.Enable = enabled; page.Seed.Enable = enabled;
+            if ~isempty(page.SplitMode)
+                page.SplitMode.Enable = enabled;
+                page.SplitOrder.Enable = matlab.lang.OnOffSwitchState(logical(enabled) && strcmp(page.SplitMode.Value, page.SPLIT_TIME));
+                % 時系列の分け方は乱数を使わない。
+                if strcmp(page.SplitMode.Value, page.SPLIT_TIME), page.Seed.Enable = 'off'; end
+            end
             if strcmp(page.Kind, 'generic')
                 page.PlsComponents.Enable = matlab.lang.OnOffSwitchState(page.Regressors.pls.Value);
                 if ~isempty(page.TreeCount)
@@ -719,14 +851,30 @@ classdef ModelingPage < AppPage
                 extra.Loss = struct('Type', 'squared', 'Quantile', NaN);
                 if strcmp(page.LossChoice.Value, page.LOSS_QUANTILE), extra.Loss = struct('Type', 'quantile', 'Quantile', page.QuantileLevel.Value); end
                 if any(strcmp(regressors, 'catboost')), extra.Order = page.catBoostOrderValues(); end
+                % 時系列の交差検証では、ハイパーパラメータの探索も同じ分け方で比べる。
+                if page.isTimeSplit(), extra.SplitOrder = page.timeOrderValues(page.workingData()); end
             end
             conditions = modeling_conditions(kernels(:)', regressors, page.settings().FitMethod, components, trees, parameters, search, categorical, extra);
+        end
+        function split = splitSpec(page, data)
+            % 交差検証の分け方（Pro 版の時系列）。時系列の順の値は、学習に使うデータの行ごと。
+            split = struct('Mode', 'random', 'Order', []);
+            if ~page.isTimeSplit(), return; end
+            split.Mode = 'time'; split.Order = page.timeOrderValues(data);
+        end
+        function time = isTimeSplit(page)
+            time = ~isempty(page.SplitMode) && strcmp(page.SplitMode.Value, page.SPLIT_TIME);
+        end
+        function values = timeOrderValues(page, data)
+            rows = size(data.Cells, 1);
+            if strcmp(page.SplitOrder.Value, page.TIME_BY_ROWS), values = (1:rows)'; return; end
+            values = order_column_values(data, page.SplitOrder.Value);
         end
         function values = catBoostOrderValues(page)
             % CatBoost の並べ替え列の値（行ごと）。数値の列はその値、文字の列は文字の順の番号。指定がなければ空（乱数の順）。
             values = [];
             if isempty(page.CatBoostOrder) || strcmp(page.CatBoostOrder.Value, page.ORDER_NONE), return; end
-            values = order_column_values(page.Source.Data, page.CatBoostOrder.Value);
+            values = order_column_values(page.workingData(), page.CatBoostOrder.Value);
         end
         function count = conditionCount(page)
             regressors = page.selectedRegressors(); count = numel(regressors);
@@ -741,6 +889,8 @@ classdef ModelingPage < AppPage
             % 交差検証では各分割の学習行が減るため、APCの最少行数を先に確認する。
             if folds < 2 || ~strcmp(page.Kind, 'apc'), return; end
             minimum = page.App.Constants.MIN_TRAIN_ROWS; training_rows = rows - ceil(rows / folds);
+            % 時系列の交差検証では、最初の分割の学習は最初の区間（行数 ÷（分割数＋1））だけ。
+            if page.isTimeSplit(), training_rows = floor(rows / (folds + 1)); end
             if training_rows < minimum
                 error('modeling:foldRows', ['APCは各分割の学習に%d行以上必要です（現在は %d行）。' ...
                     '分割数を増やすか、交差検証を使わずに評価してください。'], minimum, training_rows);
@@ -761,6 +911,7 @@ classdef ModelingPage < AppPage
             count = page.conditionCount(); folds = page.validationFolds(count);
             evaluation = '交差検証は使わず、学習データでの当てはまりで評価';
             if folds >= 2, evaluation = sprintf('%d分割の交差検証で評価', folds); end
+            if folds >= 2 && page.isTimeSplit(), evaluation = sprintf('時系列の%d分割交差検証（前の行で学習し後の行で評価）で評価', folds); end
             shap = 'SHAPは計算しない'; if page.ComputeShap.Value, shap = 'SHAPも計算'; end
             search = '';
             if page.isSearching()
@@ -933,7 +1084,7 @@ classdef ModelingPage < AppPage
             view = EvaluationScatterView(panel.ChartTabs, actual, predicted, record.Source);
             [charts, chart_names] = view.charts(); panel.registerCharts(charts, chart_names);
             page.drawComparison(record);
-            if strcmp(page.Kind, 'generic'), page.showImportance(record); end
+            if strcmp(page.Kind, 'generic'), page.showQuantileBand(record); page.showImportance(record); end
             panel.setTable('評価指標', display_metric_names(page.metricTable(record)));
             if ~isempty(record.FoldId), panel.setTable('検証分割', record.FoldMetrics); end
             panel.setTable(page.TABLE_OUTPUT, page.outputTable(record));
@@ -948,6 +1099,7 @@ classdef ModelingPage < AppPage
             if ~isempty(record.Shap)
                 page.showShap(record);
             end
+            if isfield(record, 'ShapInteraction') && ~isempty(record.ShapInteraction), page.showShapInteraction(record); end
             if ~isempty(record.Verification), panel.setTable(page.TABLE_VERIFICATION, record.Verification); end
             panel.showCharts(); page.App.applyTheme();
         end
@@ -974,6 +1126,58 @@ classdef ModelingPage < AppPage
             ax.XTick = 1:numel(values); ax.XTickLabel = labels; ax.XTickLabelRotation = 20; ax.TickLabelInterpreter = 'none';
             ylabel(ax, sprintf('RMSE（%s）', record.Scope)); grid(ax, 'on');
             title(ax, sprintf('%s：条件ごとのRMSE（濃い色が選択中。小さいほど良い）', record.Target), 'Interpreter', 'none');
+        end
+        function showQuantileBand(page, record)
+            % 分位点回帰のモデルを選んだとき、同じ目的変数・同じ評価データの分位点のモデル（τ ごとに最新の1つ）を重ねて、
+            % 予測の範囲を描く。τ が2つ以上あるときだけ描く。
+            [members, taus] = page.quantileMembers(record);
+            if numel(taus) < 2, return; end
+            actual = record.Actual(:); predictions = zeros(numel(actual), numel(members)); labels = strings(numel(members), 1);
+            for index = 1:numel(members)
+                other = page.Records{members(index)};
+                predictions(:, index) = other.Prediction(:); labels(index) = string(modeling_condition_label(other.Condition));
+            end
+            [taus, order] = sort(taus); predictions = predictions(:, order); labels = labels(order);
+            summary = quantile_band_summary(actual, predictions, taus, labels);
+            page.Result.setTable(page.TABLE_QUANTILE, summary);
+            % 並べ方1：中央に近い τ の予測の小さい順（範囲の幅と、実測が範囲に入るかが見やすい）。
+            [~, middle] = min(abs(taus - 0.5)); valid = all(isfinite(predictions), 2);
+            rows = find(valid); [~, sorted] = sort(predictions(rows, middle)); rows = rows(sorted);
+            page.drawQuantileAxes(page.Result.addAxes(page.CHART_QUANTILE_SORTED), (1:numel(rows))', actual(rows), predictions(rows, :), taus, ...
+                sprintf('中央に近い τ=%g の予測の小さい順', taus(middle)), summary);
+            % 並べ方2：元ファイルの行の順（時間の順に並んだデータで、範囲の変化を追う）。
+            positions = record.SourceRows(:); positions = positions(valid);
+            page.drawQuantileAxes(page.Result.addAxes(page.CHART_QUANTILE_ROWS), positions, actual(valid), predictions(valid, :), taus, ...
+                '元ファイルの行番号', summary);
+        end
+        function [members, taus] = quantileMembers(page, record)
+            % 重ねる分位点のモデル：学習に成功し、目的変数と評価データの行（元ファイルの行番号）が同じもの。同じ τ は最新を使う。
+            members = []; taus = [];
+            if ~isfield(record.Condition, 'Loss') || isempty(record.Condition.Loss) || ~strcmp(record.Condition.Loss.Type, 'quantile'), return; end
+            for index = numel(page.Records):-1:1
+                other = page.Records{index};
+                if isempty(other.Model) || ~strcmp(other.Target, record.Target) || ~isequal(other.SourceRows, record.SourceRows), continue; end
+                if ~isfield(other.Condition, 'Loss') || isempty(other.Condition.Loss) || ~strcmp(other.Condition.Loss.Type, 'quantile'), continue; end
+                tau = other.Condition.Loss.Quantile;
+                if any(abs(taus - tau) < 1e-12), continue; end
+                members(end + 1) = index; taus(end + 1) = tau; %#ok<AGROW> 重ねるモデルの数は一覧を見るまで分からない
+            end
+            taus = taus(:);
+        end
+        function drawQuantileAxes(~, ax, positions, actual, predictions, taus, x_label, summary)
+            % 最小と最大の τ の線の間を帯で塗り、各 τ の線と実測の点を重ねる。
+            hold(ax, 'on');
+            patch(ax, [positions; flipud(positions)], [predictions(:, 1); flipud(predictions(:, end))], [0.55, 0.70, 0.85], ...
+                'FaceAlpha', 0.25, 'EdgeColor', 'none', 'DisplayName', sprintf('予測の範囲（τ=%g〜%g）', taus(1), taus(end)));
+            colors = lines(numel(taus));
+            for index = 1:numel(taus)
+                plot(ax, positions, predictions(:, index), '-', 'Color', colors(index, :), 'LineWidth', 1.4, 'DisplayName', sprintf('τ=%g', taus(index)));
+            end
+            scatter(ax, positions, actual, 14, [0.15, 0.15, 0.15], 'filled', 'DisplayName', '実測');
+            hold(ax, 'off'); grid(ax, 'on'); xlabel(ax, x_label); ylabel(ax, '目的変数');
+            legend(ax, 'Location', 'eastoutside');
+            inside = summary.("実測が範囲に入る割合")(end);
+            title(ax, sprintf('分位点の重ね描き：実測が範囲に入る割合 %.1f%%（目安 %.0f%%）', 100 * inside, 100 * (taus(end) - taus(1))));
         end
         function showPeriodSearch(page, details)
             panel = page.Result; panel.setTable('周期の最適化', details.Trace);
@@ -1126,7 +1330,9 @@ classdef ModelingPage < AppPage
                     || isempty(record.Prediction)
                 return;
             end
-            share = mean(record.Actual(:) <= record.Prediction(:));
+            % 時系列の交差検証で予測のない行（NaN）は除く。
+            evaluated = isfinite(record.Prediction(:));
+            share = mean(record.Actual(evaluated) <= record.Prediction(evaluated));
         end
         function value = pinball(record)
             % 分位点回帰の条件だけ、評価データでのピンボール損失（分位点のモデルの順位に使う値）。それ以外は空欄。

@@ -6,6 +6,7 @@ function [best, trace, searched] = search_hyperparameters(inputs, response, name
 %            Candidates（項目名ごとの候補の数値ベクトル）
 %   options：ProcessRegressionModel へ渡す質的変数・損失関数・CatBoost の並べ替え（省略可）。
 %            分位点回帰（Loss = 'quantile'）では、RMSE ではなくピンボール損失の小さい試行を選ぶ。
+%            SplitOrder があれば、時系列の交差検証（time_series_folds）で比べる（最初の区間の行は評価しない）。
 % 戻り値：best は最も RMSE の小さい試行の値、trace は試行ごとの表（試行順。最良の推移も含む）、
 %         searched は探索した項目の {Name, Label} の一覧。
 % グリッドサーチは候補のすべての組み合わせ、ランダムサーチはその中から重複なしに Trials 通りを選ぶ。
@@ -13,6 +14,7 @@ if nargin < 8, progress = []; end
 if nargin < 9 || isempty(options), options = struct(); end
 quantile_loss = isfield(options, 'Loss') && strcmp(options.Loss, 'quantile');
 has_order = isfield(options, 'Order') && ~isempty(options.Order);
+time_mode = isfield(options, 'SplitOrder') && ~isempty(options.SplitOrder);
 MAX_TRIALS = 200;
 if ~ismember(search.Mode, {'grid', 'random'}), error('search:mode', '探索の方式は grid または random を指定してください。'); end
 specs = hyperparameter_specs(method); fields = fieldnames(search.Candidates)';
@@ -44,9 +46,10 @@ if folds < 2 || rows < 2 * folds
 end
 % 分割は試行によらず同じにする（試行どうしを同じ条件で比べるため）。
 fold_id = zeros(rows, 1); fold_id(randperm(stream, rows)) = mod(0:rows - 1, folds) + 1;
+if time_mode, fold_id = time_series_folds(options.SplitOrder, folds); end
+evaluated = fold_id >= 1;
 count = numel(order); grid_values = NaN(count, numel(fields));
 rmse = NaN(count, 1); r2 = NaN(count, 1); pinball = NaN(count, 1); seconds = zeros(count, 1); status = repmat("失敗", count, 1); notes = strings(count, 1);
-total_variation = sum((response - mean(response)).^2);
 for trial = 1:count
     started = tic; subscripts = cell(1, numel(fields));
     [subscripts{:}] = ind2sub([sizes, 1], order(trial));
@@ -58,15 +61,20 @@ for trial = 1:count
         predicted = NaN(rows, 1);
         for fold = 1:folds
             held = fold_id == fold;
+            % 時系列では、評価する区間より前の区間だけで学習する。
+            training = ~held; if time_mode, training = fold_id < fold; end
             fold_options = options;
             % 並べ替えの列は、学習に使う行の分だけを渡す。
-            if has_order, fold_options.Order = options.Order(~held); end
-            model = ProcessRegressionModel(inputs(~held, :), response(~held), names, method, components, [], parameters, fold_options);
+            if has_order, fold_options.Order = options.Order(training); end
+            if time_mode, fold_options.SplitOrder = []; end
+            model = ProcessRegressionModel(inputs(training, :), response(training), names, method, components, [], parameters, fold_options);
             predicted(held) = predict(model, inputs(held, :));
         end
-        rmse(trial) = sqrt(mean((response - predicted).^2));
-        if quantile_loss, pinball(trial) = ProcessRegressionModel.pinballLoss(response, predicted, options.Quantile); end
-        if total_variation > 0, r2(trial) = 1 - sum((response - predicted).^2) / total_variation; end
+        actual = response(evaluated); estimate = predicted(evaluated);
+        rmse(trial) = sqrt(mean((actual - estimate).^2));
+        if quantile_loss, pinball(trial) = ProcessRegressionModel.pinballLoss(actual, estimate, options.Quantile); end
+        variation = sum((actual - mean(actual)).^2);
+        if variation > 0, r2(trial) = 1 - sum((actual - estimate).^2) / variation; end
         status(trial) = "成功";
     catch err
         if strcmp(err.identifier, 'AnalysisApp:cancelled'), rethrow(err); end

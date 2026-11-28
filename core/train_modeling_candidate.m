@@ -46,4 +46,6 @@ if isfield(condition, 'Loss') && ~isempty(condition.Loss)
     options.Loss = condition.Loss.Type; options.Quantile = condition.Loss.Quantile;
 end
 if isfield(condition, 'Order') && ~isempty(condition.Order), options.Order = condition.Order; end
+% 時系列の交差検証の順（ハイパーパラメータの探索の分割に使う）。
+if isfield(condition, 'SplitOrder') && ~isempty(condition.SplitOrder), options.SplitOrder = condition.SplitOrder; end
 end

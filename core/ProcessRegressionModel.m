@@ -206,8 +206,9 @@ classdef ProcessRegressionModel
             end
         end
         function value=pinballLoss(actual,predicted,tau)
-            % ピンボール損失の平均（分位点回帰の当てはまりの指標。小さいほど良い）。
-            residual=actual(:)-predicted(:); value=mean(max(tau*residual,(tau-1)*residual));
+            % ピンボール損失の平均（分位点回帰の当てはまりの指標。小さいほど良い）。予測のない行（NaN）は除く。
+            residual=actual(:)-predicted(:); residual=residual(isfinite(residual));
+            value=mean(max(tau*residual,(tau-1)*residual));
         end
         function vip=vipScores(weights,response_loadings,scores)
             % VIP_j = sqrt( p × Σ_a SS_a (w_ja/||w_a||)² / Σ_a SS_a )、SS_a は成分 a が説明する目的変数の平方和。
