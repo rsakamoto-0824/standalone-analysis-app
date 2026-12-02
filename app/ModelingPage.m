@@ -228,7 +228,9 @@ classdef ModelingPage < AppPage
             ax.XTick = 1:M; ax.YTick = 1:M; ax.XTickLabel = names; ax.YTickLabel = names; ax.TickLabelInterpreter = 'none'; ax.XTickLabelRotation = 30;
             for i = 1:M
                 for j = 1:M
-                    text(ax, j, i, sprintf('%.3g', result.MeanAbs(i, j)), 'HorizontalAlignment', 'center', 'FontSize', 8, 'Color', [0.1, 0.1, 0.1]);
+                    % 暗い色のマス（値が最大の半分未満）は白い文字にして読みやすくする（画面の色の設定で塗り替えない：keep-color）。
+                    color = [0.1, 0.1, 0.1]; if result.MeanAbs(i, j) < 0.5 * max(result.MeanAbs(:)), color = [1, 1, 1]; end
+                    text(ax, j, i, sprintf('%.3g', result.MeanAbs(i, j)), 'HorizontalAlignment', 'center', 'FontSize', 9, 'Color', color, 'Tag', 'keep-color');
                 end
             end
             title(ax, sprintf('SHAP交互作用の強さ（平均|Φ|。対角は主効果、ほかは組の交互作用の半分。%d行）', size(result.Values, 1)));
