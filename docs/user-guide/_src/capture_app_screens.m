@@ -4,7 +4,7 @@ function capture_app_screens(edition, only)
 %   capture_app_screens('pro', {'56-conditions-swing', '60-period-search', '70-expanded-pro-fit', '78-doe-pro', ...
 %       '81-data-pro-sets', '93-data-pro-alluvial', '82-data-pro-pca', '83-conditions-generic-pro', '84-search-results', '85-ebm-shapes', '66-wordcloud', ...
 %       '88-variables-qualitative', '89-sobol', '90-causal', '91-bayes', '92-copula', ...
-%       '94-missing-values', '95-time-cv', '96-quantile-band', '97-shap-interaction'})
+%       '94-missing-values', '95-time-cv', '96-quantile-band', '97-shap-interaction', '99-settings-odbc', '100-odbc-sql'})
 %                                  Pro版だけの画面（swingperiodic・周期の探索範囲・カーブ評価・拡張計画・データのグラフ・
 %                                  ブースティングとハイパーパラメータ探索・ワードクラウド）を撮る。only に名前を渡すと、その画像だけ保存する
 % 利用環境は Windows のため、Mac 特有の表示を画像に含めない。
@@ -41,6 +41,8 @@ app.selectPage('apc'); apc = app.page('apc'); apc.openSample(); snap('51-data-st
 % ① の「グラフで傾向を見る」：単変量の傾向（文字の列 Lot で色分け）。
 apc.DataTabs.SelectedTab = apc.DataTabs.Children(2); explorer = apc.Explorer;
 explorer.configure(struct('Kind', 'trend', 'X', explorer.RECORD, 'Y', 'CD_X', 'Color', 'Lot')); explorer.draw(); snap('80-data-trend');
+% 経路ごとの可視化（2026-12-03 から通常版でも使う）：Lot → SIN_TH → CD_X の Sankey Diagram。
+explorer.configure(struct('Kind', 'sankey', 'Columns', {{'Lot', 'SIN_TH', 'CD_X'}}, 'Color', explorer.NO_COLOR)); explorer.draw(); snap('98-data-paths');
 if strcmp(edition, 'pro')
     explorer.configure(struct('Kind', 'sets', 'Columns', {{'Lot', 'SIN_TH', 'CD_X'}}, 'Color', 'RESIST_TH', 'ColorMode', 'numeric')); explorer.draw(); snap('81-data-pro-sets');
     explorer.configure(struct('Kind', 'alluvial', 'Columns', {{'Lot', 'SIN_TH', 'CD_X'}}, 'Color', explorer.NO_COLOR)); explorer.draw(); snap('93-data-pro-alluvial');
@@ -200,10 +202,34 @@ actual_folder = settings_page.Fields.SaveFolder.Value; actual_path = settings_pa
 settings_page.Fields.SaveFolder.Value = EXAMPLE_FOLDER; settings_page.PathInfo.Text = EXAMPLE_SETTINGS_TEXT;
 snap('67-settings');
 settings_page.Fields.SaveFolder.Value = actual_folder; settings_page.PathInfo.Text = actual_path;
+if strcmp(edition, 'pro')
+    % ODBC の設定（Pro 版）：例の DSN・ユーザー名。パスワードは伏せ字で、設定ファイルには保存しない。
+    settings_page.Fields.OdbcDsn.Value = 'FabDB'; settings_page.Fields.OdbcUser.Value = 'reader'; settings_page.setPassword('example');
+    settings_grid = findobj(settings_page.Body, 'Type', 'uigridlayout', 'Scrollable', 'on');
+    drawnow; pause(PAUSE_SECONDS); scroll(settings_grid(1), 'bottom'); drawnow; pause(PAUSE_SECONDS);  % 描き終わってから下までスクロールする
+    settings_page.Fields.SaveFolder.Value = EXAMPLE_FOLDER; settings_page.PathInfo.Text = EXAMPLE_SETTINGS_TEXT;
+    snap('99-settings-odbc');
+    settings_page.Fields.SaveFolder.Value = actual_folder; settings_page.PathInfo.Text = actual_path; settings_page.save();
+    % SQL のウィンドウ：実際のデータベースの代わりに、例の表を返す関数で撮る。
+    services = app.Services; services.Query = @exampleQuery; app.Services = services;
+    app.selectPage('generic'); generic.Source.openQuery(); query_window = generic.Source.QueryWindow;
+    query_window.setSql(sprintf(['-- ロットごとの膜厚と CD\nSELECT lot_id, AVG(resist_th) AS resist_th, AVG(cd_x) AS cd_x, COUNT(*) AS n\n' ...
+        'FROM measurements\nWHERE process = ''LITHO'' AND measured_at >= ''2026-11-01''\nGROUP BY lot_id\nORDER BY lot_id;']));
+    query_window.run();
+    if isempty(only) || any(strcmp(only, '100-odbc-sql'))
+        drawnow; pause(PAUSE_SECONDS * 6); drawnow; exportapp(query_window.Window, fullfile(images, '100-odbc-sql.png')); fprintf('saved %s\n', '100-odbc-sql');
+    end
+    delete(query_window);
+end
 app.selectPage('help'); snap('68-help');
 settings_page.Fields.Theme.Value = 'ダーク'; settings_page.save();
 app.selectPage('apc'); snap('69-dark-theme');
 
+    function result = exampleQuery(~, ~, ~, ~)
+        % 手順書の撮影用の例の結果（実際のデータベースには接続しない）。
+        lots = "Lot-" + string((1:6)'); result = struct('Headers', {{'lot_id', 'resist_th', 'cd_x', 'n'}}, ...
+            'Cells', {[cellstr(lots), num2cell([800 + 10 * (1:6)', 48 + 0.4 * (1:6)', repmat(20, 6, 1)])]}, 'Truncated', false);
+    end
     function snap(name)
         if ~isempty(only) && ~any(strcmp(only, name)), return; end
         page = app.page(app.Navigation.SelectedKey); lines = page.Status.Value;

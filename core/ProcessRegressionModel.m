@@ -164,7 +164,8 @@ classdef ProcessRegressionModel
         function text=methodLabel(model)
             % 画面に表示する方式名（学習条件の表示と同じ言い方）。
             if strcmp(model.Method,'gpr_pro')
-                text=ProcessRegressionModel.proGprLabel(model.GPOptions.Additive,any(model.GPOptions.Categorical)); return;
+                interaction=isfield(model.GPOptions,'Interaction') && model.GPOptions.Interaction;
+                text=ProcessRegressionModel.proGprLabel(model.GPOptions.Additive,any(model.GPOptions.Categorical),interaction); return;
             end
             text=modeling_condition_label(struct('Kernel',model.Method,'Regressor',model.Method, ...
                 'Components',model.Components,'Trees',model.Trees,'Parameters',model.Hyperparameters,'Search',[], ...
@@ -182,8 +183,14 @@ classdef ProcessRegressionModel
         end
     end
     methods (Static)
-        function text=proGprLabel(additive,categorical)
+        function text=proGprLabel(additive,categorical,interaction)
             % 加法カーネル・質的変数の GPR の名前。質的変数があり加法でないときは、連続の列に ARD の二乗指数を使う。
+            if nargin<3, interaction=false; end
+            if additive && interaction
+                text='GPR（加法カーネル・2次の交互作用）';
+                if categorical, text='GPR（加法カーネル・2次の交互作用・質的変数）'; end
+                return;
+            end
             if additive && categorical
                 text='GPR（加法カーネル・質的変数）';
             elseif additive
@@ -325,6 +332,9 @@ classdef ProcessRegressionModel
             if isfield(options,'Categorical') && ~isempty(options.Categorical), categorical=logical(options.Categorical(:)'); end
             if isfield(options,'Levels') && ~isempty(options.Levels), levels=options.Levels; end
             if isfield(options,'Additive'), additive=logical(options.Additive); end
+            % 2次の交互作用の項を足した加法カーネル（Pro 版。カーネル名 additive2）。
+            interaction=false; if isfield(options,'Interaction'), interaction=logical(options.Interaction); end
+            if interaction && ~additive, error('regression:interaction','2次の交互作用は加法カーネルにだけ足せます。'); end
             if isfield(options,'FitMethod') && ~isempty(options.FitMethod), fit_method=options.FitMethod; end
             if numel(categorical)~=predictors, error('regression:categorical','質的変数の指定が説明変数の数と一致しません。'); end
             for column=find(categorical)
@@ -341,14 +351,17 @@ classdef ProcessRegressionModel
             if additive
                 share=response_scale/sqrt(max(C+Q,1));
                 theta=[log(scale), repmat(log(share),1,C), repmat(log(share),1,Q), zeros(1,Q)];
+                % 交互作用の項の大きさの初期値：組の数で割った大きさ（最初は各列の効果より小さく始める）。
+                if interaction, theta=[theta, log(response_scale/max(C+Q,1))]; end
             else
                 theta=[log(scale), log(response_scale), zeros(1,Q)];
             end
-            kernel=@(XN,XM,parameters) mixed_gpr_kernel(XN,XM,parameters,categorical,additive);
+            order=double(additive)+double(interaction);  % 0：加法でない、1：加法、2：加法＋2次の交互作用
+            kernel=@(XN,XM,parameters) mixed_gpr_kernel(XN,XM,parameters,categorical,order);
             gp=fitrgp(x,y,'KernelFunction',kernel,'KernelParameters',theta(:),'BasisFunction','constant', ...
                 'FitMethod',fit_method,'Standardize',false,'Sigma',max(response_scale/10,1e-6));
             model.GP=compact(gp); model.KernelFunction='gpr_pro'; model.FitMethod=fit_method;
-            model.GPOptions=struct('Additive',additive,'Categorical',categorical,'Levels',{levels},'FitMethod',fit_method);
+            model.GPOptions=struct('Additive',additive,'Categorical',categorical,'Levels',{levels},'FitMethod',fit_method,'Interaction',interaction);
         end
         function checkLevels(model,x)
             [categorical,levels]=model.categoricalInfo();

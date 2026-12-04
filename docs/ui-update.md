@@ -437,3 +437,12 @@ R2022bでは純粋な数値処理・代替学習器/合成SHAPの表示試験と
 - **分位点の重ね描き**：分位点のモデルを選ぶと、同じ目的変数・同じ評価データ（元ファイルの行番号が同じ）の分位点のモデル（τ ごとに最新）を重ねて、帯（最小〜最大の τ）・τ ごとの線・実測の点を描く。並べ方は「中央に近い τ の予測の順」と「行の順」の2つ。表に τ ごとの実測が予測以下の割合、範囲に入る割合（目安は最大τ − 最小τ）、分位点の交差の行数（`quantile_band_summary`）。通常版でも使える。
 - **SHAP の2次の交互作用**（Pro 版、④「SHAP交互作用（Pro版）」、`calc_shap_interactions`）：Shapley interaction index を説明変数のすべての部分集合で厳密に求める（背景データは学習データから50行、先頭100行、説明変数10個まで。途中で止められる）。主効果と組の交互作用の和が行の SHAP 値、すべての和が「予測 − 背景データの予測の平均」になることをテストで確かめた。f = x1·x2 + x3 では 2Φ12 が理論値（中心化した積＋背景データの共分散）と一致する。MATLAB の shapley には交互作用がないため自前で計算する。
 - 通常版から除く Pro 専用ファイルに `core/calc_shap_interactions.m`・`core/time_series_folds.m` を加えた（39ファイル）。
+
+## 2026-12-03：データベース（ODBC）の SQL の結果、経路ごとの可視化を通常版にも、2次の交互作用つきの加法カーネル
+
+ユーザー指示による。
+
+- **ODBC の SQL の結果をデータに**（Pro 版）：データを開く欄に「ODBC（SQL）…」を加え（普通の Excel / CSV の読み取りを使う画面。炉内補間は除く）、SQL のウィンドウ（`SqlQueryWindow`）で SQL を実行して、結果を Excel / CSV と同じ形のデータ（`query_result_to_data`）として受け取る。SQL の入力欄は uihtml（`sql_editor.html`）で、予約語・関数・文字・数値・コメントに色を付け、Ctrl+Enter で実行する。接続情報は「設定」の「データベース（ODBC。Pro版）」（DSN・ユーザー名・接続文字列・最大の行数・待つ時間の上限）。パスワードは伏せ字の欄（`password_field.html`）で入れ、設定ファイルに保存せず `App.OdbcPassword` に起動中だけ持つ。接続文字列に PWD= を書くと保存で止める。接続は Windows では .NET の System.Data.Odbc（追加の製品なし）、ほかは Database Toolbox（`run_odbc_query`）。エラーの言葉からはパスワードを伏せる。実行は `App.Services.Query` で、テストでは代わりの関数を使う（この Mac には Database Toolbox がなく、実際の接続は確かめていない）。
+- **経路ごとの可視化を通常版にも**：Parallel Sets・Sankey Diagram・Alluvial Diagram を通常版の「グラフで傾向を見る」でも選べるようにした（通常版のグラフは4種類。「グラフ」「列」の欄を戻し、群の分け方・群の数はない）。`category_flow_layout`・`plot_category_flows` を Pro 専用から外し、テストを `TestPathCharts`（タグなし）へ移した。
+- **2次の交互作用つきの加法カーネル**（Pro 版、カーネル名 additive2）：加法カーネルに、2つの説明変数の組の交互作用の項 σ_int² Σ_{i<j} k_i k_j を足す（Newton–Girard の式 (S1² − S2)/2 で計算。`mixed_gpr_kernel` の additive = 2）。名前は「GPR（加法カーネル・2次の交互作用）」。
+- 通常版から除く Pro 専用ファイルは43（ODBC の6つを加え、経路ごとの可視化の2つを外した）。

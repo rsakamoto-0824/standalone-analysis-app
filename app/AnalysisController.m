@@ -20,6 +20,8 @@ classdef AnalysisController < handle
         OpenFileFcn = []
         SaveFileFcn = []
         AlertFcn = []
+        % ODBC のパスワード（Pro 版）。設定ファイルには保存せず、起動中だけ持つ。
+        OdbcPassword = ''
     end
     properties (Access = private)
         PageObjects
@@ -57,7 +59,8 @@ classdef AnalysisController < handle
             app.Models = ModelStore();
             app.Services = struct('Trainer', @train_modeling_candidate, ...
                 'Predictor', @(model, inputs) predict(model, format_model_input(model, inputs)), ...
-                'Shap', @calc_shap_dependence, 'Denoise', @denoise_for_swing_curve, 'LoadModel', @load_analysis_model);
+                'Shap', @calc_shap_dependence, 'Denoise', @denoise_for_swing_curve, 'LoadModel', @load_analysis_model, ...
+                'Query', @run_odbc_query);
             app.Window = window; window.Name = app.windowTitle();
             window.Position(3:4) = app.WINDOW_SIZE; window.Resize = 'on';
             app.PageObjects = containers.Map('KeyType', 'char', 'ValueType', 'any');

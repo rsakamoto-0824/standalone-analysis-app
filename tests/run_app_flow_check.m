@@ -32,6 +32,7 @@ step('汎用回帰：GPR・重回帰・PLS・ランダムフォレスト・バ�
 step('Pro版の回帰：EBM・XGBoost・LightGBM・CatBoost・ハイパーパラメータ探索・目的変数ごとの並べ替え', @checkBoosting);
 step('Pro版のGPR：加法カーネル・質的変数（Lot）・変数重要度（Permutation Importance・VIP）', @checkProGpr);
 step('欠損値の扱い・時系列の交差検証・分位点の重ね描き・SHAP交互作用（Pro版）', @checkMissingTimeQuantileShap);
+step('ODBC（SQL）のデータ・2次の交互作用つき加法カーネル（Pro版）', @checkOdbcAdditive2);
 step('炉内補間：2Run・6方式・目的変数ごとの棒グラフ・保存', @checkFurnace);
 step('保存モデルで推定・SHAP：評価つき・SHAP依存図', @checkPredict);
 step('保存モデルで推定・SHAP：起動中のモデル・質的変数のモデル', @checkShapPage);
@@ -457,6 +458,48 @@ if ~all(results.Passed), error('run_app_flow_check:failed', '失敗した確認�
         page.openSample(); page.selectPredictors({'X1', 'X2', 'X3'}); page.selectTargets({'Y1'});
         page.Regressors.linear.Value = false; page.Regressors.gpr.Value = true; page.Regressors.gpr.ValueChangedFcn([], []);
     end
+    function checkOdbcAdditive2()
+        % 実際のデータベースの代わりに、SQL を受け取って表を返す関数を使う（接続文字列とパスワードの受け渡しを確かめる）。
+        settings_page = app.page('settings');
+        assert(isfield(settings_page.Fields, 'OdbcDsn') && ~isempty(settings_page.OdbcPassword), 'Pro 版の設定に ODBC の欄がありません。');
+        settings_page.Fields.OdbcDsn.Value = 'TestDB'; settings_page.Fields.OdbcUser.Value = 'reader'; settings_page.setPassword('s3cret');
+        settings_page.save();
+        assert(strcmp(app.Settings.OdbcDsn, 'TestDB') && strcmp(app.OdbcPassword, 's3cret') && ~contains(fileread(app.SettingsPath), 's3cret'), ...
+            'ODBC の設定かパスワードの扱いが違います（パスワードは設定ファイルに保存しない）。');
+        rng(21); n = 80; x = rand(n, 2) * 2 - 1; y = x(:, 1) + x(:, 2) + 3 * x(:, 1) .* x(:, 2) + 0.05 * randn(n, 1);
+        received = struct('Connection', '', 'Sql', '');
+        services = app.Services; original_query = services.Query;
+        services.Query = @fakeQuery; app.Services = services;
+        app.selectPage('generic'); page = app.page('generic');
+        page.Source.openQuery(); window = page.Source.QueryWindow;
+        window.setSql('SELECT a, b, y FROM measurements'); window.run();
+        assert(contains(received.Connection, 'DSN=TestDB') && contains(received.Connection, 'PWD=s3cret') && strcmp(received.Sql, 'SELECT a, b, y FROM measurements'), ...
+            'SQL のウィンドウから接続情報と SQL が渡っていません。');
+        assert(contains(window.Status.Text, sprintf('%d 行 × 3 列', n)) && ~contains(window.Status.Text, 's3cret'), 'SQL の結果の表示が違います。');
+        window.useData();
+        assert(size(page.Source.Data.Cells, 1) == n && contains(page.Source.FileLabel.Text, 'ODBC: TestDB') && ~logical(page.Source.Sheet.Enable), ...
+            'SQL の結果をデータとして受け取れません。');
+        % 受け取ったデータで、2次の交互作用つきの加法カーネル（additive2）の GPR を学習する。
+        page.selectPredictors({'a', 'b'}); page.selectTargets({'y'});
+        for name = fieldnames(page.Regressors)', page.Regressors.(name{1}).Value = false; end
+        page.Regressors.gpr.Value = true; page.Regressors.gpr.ValueChangedFcn([], []);
+        assert(all(ismember({'additive', 'additive2'}, page.Kernels.Items)), 'Pro 版のカーネルに additive2 がありません。');
+        page.Kernels.Value = {'additive', 'additive2'}; page.Kernels.ValueChangedFcn([], []); page.ComputeShap.Value = false;
+        page.UseCrossValidation.Value = false; page.runModeling();
+        added = page.Records(end - 1:end); labels = cellfun(@(record) modeling_condition_label(record.Condition), added, 'UniformOutput', false);
+        assert(isequal(sort(labels), sort({'GPR（加法カーネル）', 'GPR（加法カーネル・2次の交互作用）'})) && all(cellfun(@(record) strcmp(record.Status, '成功'), added)), ...
+            '加法カーネル（2次の交互作用つき）の学習に失敗しました: %s', strjoin(labels, ', '));
+        rmse = cellfun(@(record) record.Metrics.Value(2), added); interaction = strcmp(labels, 'GPR（加法カーネル・2次の交互作用）');
+        assert(rmse(interaction) < rmse(~interaction), '交互作用のあるデータで、2次の交互作用つきの方が当てはまりが良くありません。');
+        page.Kernels.Value = {'squaredexponential'}; page.Kernels.ValueChangedFcn([], []);
+        page.openSample(); page.selectPredictors({'X1', 'X2', 'X3'}); page.selectTargets({'Y1'});
+        % 代わりの関数を元に戻す（onCleanup はアプリを閉じた後に動いて警告になるため、ここで戻す）。
+        services = app.Services; services.Query = original_query; app.Services = services;
+        function result = fakeQuery(connection, sql, ~, ~)
+            received = struct('Connection', connection, 'Sql', sql);
+            result = struct('Headers', {{'a', 'b', 'y'}}, 'Cells', {num2cell([x, y])}, 'Truncated', false);
+        end
+    end
     function checkSobol()
         app.selectPage('sobol'); page = app.page('sobol');
         % データから：APC サンプルの CD_X を出力に、4列を入力にして、代替モデル（GPR）で求める。
@@ -655,17 +698,25 @@ if ~all(results.Passed), error('run_app_flow_check:failed', '失敗した確認�
         assert(isequal(standard_generic.MissingPanel.Table.ColumnFormat{4}, {'そのまま', '行を除く'}) && isempty(standard_generic.SplitMode), ...
             '通常版に欠損値の補間か時系列の交差検証があります。');
         assert(isempty(findobj(standard_window, 'Type', 'uibutton', 'Text', 'SHAP交互作用（Pro版）')), '通常版に SHAP の交互作用のボタンがあります。');
-        assert(~any(strcmp(standard_generic.Kernels.Items, 'additive')) && isempty(standard_generic.Qualitative), '通常版に加法カーネルか質的変数の欄があります。');
-        % データのグラフは単変量の傾向だけ、汎用回帰は5方式（木の本数欄あり、ハイパーパラメータ欄なし）。
-        % 通常版のグラフは単変量の傾向だけで、グラフの種類・列・群の分け方・群の数の欄を出さない。
+        assert(~any(ismember(standard_generic.Kernels.Items, {'additive', 'additive2'})) && isempty(standard_generic.Qualitative), '通常版に加法カーネルか質的変数の欄があります。');
+        % 通常版は ODBC（SQL）のボタンと設定の欄がない。
+        assert(isempty(standard_generic.Source.OdbcButton) && ~isfield(standard.page('settings').Fields, 'OdbcDsn'), '通常版に ODBC の欄があります。');
+        % 通常版のグラフは、単変量の傾向と経路ごとの可視化（Parallel Sets・Sankey・Alluvial）の4種類。群の分け方・群の数の欄はない。
         standard_apc = standard.page('apc'); explorer = standard_apc.Explorer;
-        assert(isempty(explorer.Kind) && isempty(explorer.Columns) && isempty(explorer.ClusterMethod) && isempty(explorer.ClusterCount), ...
-            '通常版のグラフにグラフの種類・列・群の欄があります。');
+        assert(isequal(explorer.Kind.ItemsData, {'trend', 'sets', 'sankey', 'alluvial'}) && ~isempty(explorer.Columns) && ...
+            isempty(explorer.ClusterMethod) && isempty(explorer.ClusterCount), '通常版のグラフの種類か欄が違います。');
         labels = {findobj(explorer.XAxis.Parent, 'Type', 'uilabel').Text};
-        assert(~any(contains(labels, {'群の', 'グラフ（', '列（'})), '通常版のグラフに使わない欄の名前があります。');
+        assert(~any(contains(labels, {'群の'})), '通常版のグラフに群の欄があります。');
         standard_apc.openSample();
-        explorer.configure(struct('X', explorer.RECORD, 'Y', 'CD_X', 'Color', 'Lot')); explorer.draw();
+        explorer.configure(struct('Kind', 'trend', 'X', explorer.RECORD, 'Y', 'CD_X', 'Color', 'Lot')); explorer.draw();
         assert(any(strcmp(explorer.chartNames(), 'CD_X の傾向')), '通常版で単変量の傾向を描けません。');
+        explorer.configure(struct('Kind', {{'sets', 'sankey', 'alluvial'}}, 'Columns', {{'Lot', 'SIN_TH', 'CD_X'}}, 'Color', explorer.NO_COLOR)); explorer.draw();
+        assert(all(ismember({'Parallel Sets', 'Sankey Diagram', 'Alluvial Diagram'}, explorer.chartNames())), '通常版で経路ごとの可視化を描けません。');
+        try
+            explorer.configure(struct('Kind', 'pca')); error('flow:standardKind', '通常版で主成分分析を選べました。');
+        catch err
+            assert(strcmp(err.identifier, 'DataExplorer:proOnly'), '通常版で Pro 版のグラフを選んだときの止まり方が違います: %s', err.message);
+        end
         generic = standard.page('generic');
         assert(isequal(fieldnames(generic.Regressors)', {'gpr', 'linear', 'pls', 'forest', 'bagging'}) && isempty(generic.Hyper) && ~isempty(generic.TreeCount), ...
             '通常版の汎用回帰に Pro 版の方式があります。');

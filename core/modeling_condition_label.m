@@ -20,8 +20,9 @@ switch condition.Regressor
     case 'gpr'
         % Pro 版の加法カーネル・質的変数の GPR は、方式の名前で表す。
         categorical=isfield(condition,'Categorical') && ~isempty(condition.Categorical) && any(condition.Categorical.Mask);
-        if strcmp(condition.Kernel,'additive') || categorical
-            label=ProcessRegressionModel.proGprLabel(strcmp(condition.Kernel,'additive'),categorical);
+        additive=ismember(condition.Kernel,{'additive','additive2'});
+        if additive || categorical
+            label=ProcessRegressionModel.proGprLabel(additive,categorical,strcmp(condition.Kernel,'additive2'));
         end
         return;
     case 'linear', label=withParts(names.linear,{quantile_text}); return;
