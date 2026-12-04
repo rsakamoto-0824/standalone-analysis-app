@@ -81,8 +81,10 @@ if is_pro
 end
 
 additional = [{fullfile(staging, 'core'), fullfile(staging, 'app')}, deliverables, {fullfile(project_root, 'README.md')}];
+brand_icon = fullfile(staging, 'app', 'assets', 'pitool-icon.png');
 result = compiler.build.standaloneWindowsApplication(fullfile(staging, 'app', entry_name), ...
-    'ExecutableName', executable, 'OutputDir', application_output, 'AdditionalFiles', additional, 'Verbose', 'on');
+    'ExecutableName', executable, 'ExecutableIcon', brand_icon, 'ExecutableSplashScreen', brand_icon, ...
+    'OutputDir', application_output, 'AdditionalFiles', additional, 'Verbose', 'on');
 % Pro 版は exe と同じフォルダにもサンプルと手順書を置く（ZIP で配る場合に、利用者がすぐ開けるように）。
 if is_pro
     copyfile(staged_samples, fullfile(application_output, 'samples'));
@@ -95,6 +97,7 @@ if make_installer
     try
         installer_options = {'ApplicationName', application_name, 'InstallerName', [executable '_Installer'], ...
             'RuntimeDelivery', 'installer', 'Shortcut', fullfile(application_output, [executable '.exe']), ...
+            'InstallerIcon', brand_icon, 'InstallerSplash', brand_icon, 'AddRemoveProgramsIcon', brand_icon, ...
             'Version', APP_VERSION, 'Summary', '成膜・露光プロセスのモデリング・補間・実験計画をまとめて扱う解析アプリ', ...
             'OutputDir', installer_output, 'Verbose', 'on'};
         % 通常版は同梱するファイルがない（空の AdditionalFiles は渡さない）。

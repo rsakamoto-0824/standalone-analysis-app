@@ -6,6 +6,8 @@ classdef SettingsPage < AppPage
         PathInfo
         % ODBC のパスワード欄（Pro 版）。伏せ字で入れ、設定ファイルには保存しない（起動中だけ App.OdbcPassword に持つ）。
         OdbcPassword = []
+        OdbcTestButton = []
+        OdbcTestStatus = []
     end
     properties (Constant)
         LABEL_WIDTH = 300
@@ -18,8 +20,9 @@ classdef SettingsPage < AppPage
         MAX_SEED = 2^32 - 1
         ODBC_MAX_ROWS = 1000000
         ODBC_MAX_TIMEOUT = 3600
+        ODBC_TEST_MAX_TIMEOUT = 15
         BASE_ROWS = 18
-        ODBC_ROWS = 7
+        ODBC_ROWS = 8
     end
     methods
         function page = SettingsPage(app, parent)
@@ -90,11 +93,13 @@ classdef SettingsPage < AppPage
                 if any(strcmp(names{index}, {'Kernel', 'SwingKernel'})) && ~any(strcmp(field.Items, value)), value = page.App.Constants.DEFAULT_KERNEL; end
                 field.Value = value;
             end
+            page.clearOdbcTestStatus();
         end
         function setPassword(page, value)
             % パスワード欄に入れる（テストで使う。画面では伏せ字の欄に入れる）。
             if isempty(page.OdbcPassword), error('settings:proOnly', 'パスワードの欄は Pro 版だけにあります。'); end
             page.OdbcPassword.Data = char(string(value));
+            page.clearOdbcTestStatus();
         end
         function save(page)
             try
@@ -105,6 +110,30 @@ classdef SettingsPage < AppPage
                 if ~isempty(page.OdbcPassword), page.App.OdbcPassword = page.passwordValue(); end
                 page.message('設定を保存して適用しました。次の実行から反映します。');
             catch err
+                page.showError(err);
+            end
+        end
+        function testOdbc(page)
+            if isempty(page.OdbcTestButton) || strcmp(page.OdbcTestButton.Enable, 'off'), return; end
+            button = page.OdbcTestButton;
+            button.Enable = 'off';
+            cleanup = onCleanup(@() page.enableOdbcTest(button));
+            page.setState(page.OdbcTestStatus, '接続中…', false);
+            drawnow nocallbacks;
+            try
+                proposed = struct('OdbcDsn', page.Fields.OdbcDsn.Value, 'OdbcUser', page.Fields.OdbcUser.Value, ...
+                    'OdbcConnectionString', page.Fields.OdbcConnectionString.Value);
+                connection = odbc_connection_string(proposed, page.passwordValue());
+                seconds = min(page.Fields.OdbcTimeout.Value, page.ODBC_TEST_MAX_TIMEOUT);
+                page.App.Services.OdbcConnect(connection, seconds);
+                page.setState(page.OdbcTestStatus, '接続に成功しました', true);
+            catch err
+                page.setState(page.OdbcTestStatus, '接続できませんでした', false);
+                % ドライバーが接続情報をエラーに含める場合があるため、そのまま表示しない。
+                if ~any(strcmp(err.identifier, {'odbc:connection', 'odbc:password', 'odbc:unavailable'}))
+                    err = MException('odbc:connect', ['データベースに接続できません。ODBC ドライバー、' ...
+                        '接続先、ユーザー名・パスワードを確認してください。']);
+                end
                 page.showError(err);
             end
         end
@@ -129,6 +158,21 @@ classdef SettingsPage < AppPage
             page.Fields.OdbcMaxRows = page.integerField(grid, [1, page.ODBC_MAX_ROWS]); page.note(grid, '');
             page.label(grid, sprintf('待つ時間の上限（秒。1〜%d）', page.ODBC_MAX_TIMEOUT));
             page.Fields.OdbcTimeout = page.integerField(grid, [1, page.ODBC_MAX_TIMEOUT]); page.note(grid, '');
+            page.OdbcTestButton = uibutton(grid, 'Text', '接続テスト', 'ButtonPushedFcn', @(~, ~) page.testOdbc());
+            page.note(grid, sprintf('入力中の値で接続を試します（待ち時間の設定は最大 %d 秒）。', page.ODBC_TEST_MAX_TIMEOUT));
+            page.OdbcTestStatus = AppPage.stateLabel(grid);
+            clear_result = @(~, ~) page.clearOdbcTestStatus();
+            page.Fields.OdbcDsn.ValueChangedFcn = clear_result;
+            page.Fields.OdbcUser.ValueChangedFcn = clear_result;
+            page.Fields.OdbcConnectionString.ValueChangedFcn = clear_result;
+            page.Fields.OdbcTimeout.ValueChangedFcn = clear_result;
+            page.OdbcPassword.DataChangedFcn = clear_result;
+        end
+        function clearOdbcTestStatus(page)
+            if ~isempty(page.OdbcTestStatus), page.setState(page.OdbcTestStatus, '', false); end
+        end
+        function enableOdbcTest(~, button)
+            if isvalid(button), button.Enable = 'on'; end
         end
         function value = passwordValue(page)
             value = page.OdbcPassword.Data;

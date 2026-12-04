@@ -1,0 +1,632 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" compressed="false" pages="5">
+  <diagram id="overview" name="01 全体像">
+    <mxGraphModel dx="1450" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1440" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="page-background" value="" vertex="1" parent="1" style="rounded=0;fillColor=#F3F8FB;strokeColor=none;pointerEvents=0;">
+          <mxGeometry x="0" y="0" width="1440" height="900" as="geometry" />
+        </mxCell>
+        <mxCell id="masthead" value="" vertex="1" parent="1" style="rounded=0;fillColor=#102745;strokeColor=none;pointerEvents=0;">
+          <mxGeometry x="0" y="0" width="1440" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="masthead-rule" value="" vertex="1" parent="1" style="rounded=0;fillColor=#57E4E0;strokeColor=none;pointerEvents=0;">
+          <mxGeometry x="0" y="148" width="1440" height="3" as="geometry" />
+        </mxCell>
+        <mxCell id="brand" value="&lt;span style=&quot;font-size:15px;color:#57E4E0;font-weight:700;&quot;&gt;PROCESS INSIGHT TOOL&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="48" y="20" width="940" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="chapter" value="&lt;span style=&quot;font-size:15px;color:#B7DDEB;font-weight:700;&quot;&gt;01 / 05   全体像&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=right;">
+          <mxGeometry x="1112" y="20" width="280" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="title" value="&lt;span style=&quot;font-size:38px;color:#FFFFFF;font-weight:700;&quot;&gt;製造プロセス解析の全体像&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="48" y="47" width="1344" height="53" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="&lt;span style=&quot;font-size:17px;color:#D8E9F4;font-weight:400;&quot;&gt;成膜・露光の測定値を取り込み、モデル・評価結果・次の実験計画を作る Windows 向けアプリ&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="49" y="103" width="1150" height="33" as="geometry" />
+        </mxCell>
+        <object id="app-icon" label="" tooltip="参照ソース  app/assets/pitool-icon.png" sourceFiles="app/assets/pitool-icon.png">
+          <mxCell vertex="1" parent="1" style="shape=image;imageAspect=1;aspect=fixed;image=data:image/png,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;">
+            <mxGeometry x="1302" y="57" width="88" height="88" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="nav-line" value="" vertex="1" parent="1" style="rounded=0;fillColor=#D2E1E9;strokeColor=none;pointerEvents=0;">
+          <mxGeometry x="48" y="810" width="1344" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="nav-caption" value="&lt;span style=&quot;font-size:13px;color:#466178;font-weight:700;&quot;&gt;ページ移動&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="48" y="824" width="100" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="nav-overview" value="&lt;span style=&quot;font-size:14px;color:#FFFFFF;font-weight:700;&quot;&gt;01  全体像&lt;/span&gt;" vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#102745;fillColor=#102745;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=center;">
+          <mxGeometry x="151" y="823" width="211" height="38" as="geometry" />
+        </mxCell>
+        <object id="nav-input" label="&lt;span style=&quot;font-size:14px;color:#196480;font-weight:700;&quot;&gt;02  データ取込・ODBC&lt;/span&gt;" link="data:page/id,input">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=center;">
+            <mxGeometry x="379" y="823" width="211" height="38" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="nav-models" label="&lt;span style=&quot;font-size:14px;color:#196480;font-weight:700;&quot;&gt;03  学習・推定・保存&lt;/span&gt;" link="data:page/id,models">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=center;">
+            <mxGeometry x="607" y="823" width="211" height="38" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="nav-applications" label="&lt;span style=&quot;font-size:14px;color:#196480;font-weight:700;&quot;&gt;04  専門解析・実験計画&lt;/span&gt;" link="data:page/id,applications">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=center;">
+            <mxGeometry x="835" y="823" width="211" height="38" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="nav-deployment" label="&lt;span style=&quot;font-size:14px;color:#196480;font-weight:700;&quot;&gt;05  起動・版・配布&lt;/span&gt;" link="data:page/id,deployment">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=center;">
+            <mxGeometry x="1063" y="823" width="211" height="38" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="main-path-accent" value="" vertex="1" parent="1" style="rounded=0;fillColor=#087872;strokeColor=none;pointerEvents=0;">
+          <mxGeometry x="48" y="183" width="4" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="main-path-title" value="&lt;span style=&quot;font-size:20px;color:#102745;font-weight:700;&quot;&gt;データから結果まで&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="61" y="178" width="1331" height="30" as="geometry" />
+        </mxCell>
+        <object id="open" label="&lt;div style=&quot;line-height:1.30;&quot;&gt;&lt;span style=&quot;font-size:13px;color:#196480;font-weight:700;&quot;&gt;01　取り込む&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:24px;color:#102745;font-weight:700;&quot;&gt;データとモデル&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:17px;color:#466178;font-weight:400;&quot;&gt;Excel・CSV・サンプル&lt;br&gt;保存済みの MAT モデル&lt;br&gt;Pro 版は ODBC の SQL 結果も&lt;/span&gt;&lt;/div&gt;" link="data:page/id,input" tooltip="参照ソース  app/DataSourceControl.m | app/ModelUsePage.m" sourceFiles="app/DataSourceControl.m | app/ModelUsePage.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;strokeWidth=1.2;fillColor=#E8F3FA;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=20;spacingRight=17;">
+            <mxGeometry x="48" y="229" width="300" height="207" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="configure" label="&lt;div style=&quot;line-height:1.30;&quot;&gt;&lt;span style=&quot;font-size:13px;color:#087872;font-weight:700;&quot;&gt;02　解析を選ぶ&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:24px;color:#102745;font-weight:700;&quot;&gt;ホームと左メニュー&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:17px;color:#466178;font-weight:400;&quot;&gt;用途を選んで画面を開く&lt;br&gt;列の割当・欠損値ルール&lt;br&gt;学習条件・検証条件の指定&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  app/AnalysisController.m | app/AnalysisNavigation.m" sourceFiles="app/AnalysisController.m | app/AnalysisNavigation.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;strokeWidth=1.2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=20;spacingRight=17;">
+            <mxGeometry x="396" y="229" width="300" height="207" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="analyze" label="&lt;div style=&quot;line-height:1.30;&quot;&gt;&lt;span style=&quot;font-size:13px;color:#087872;font-weight:700;&quot;&gt;03　実行する&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:24px;color:#102745;font-weight:700;&quot;&gt;PC 内で計算&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:17px;color:#466178;font-weight:400;&quot;&gt;APC・Swing Curve・汎用回帰&lt;br&gt;炉内補間・推定・SHAP&lt;br&gt;実験計画と Pro 専用の解析&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  app/ModelingPage.m | app/FurnacePage.m | app/DesignPage.m" sourceFiles="app/ModelingPage.m | app/FurnacePage.m | app/DesignPage.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;strokeWidth=1.2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=20;spacingRight=17;">
+            <mxGeometry x="744" y="229" width="300" height="207" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="use" label="&lt;div style=&quot;line-height:1.30;&quot;&gt;&lt;span style=&quot;font-size:13px;color:#196480;font-weight:700;&quot;&gt;04　活用する&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:24px;color:#102745;font-weight:700;&quot;&gt;画面表示・保存&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:17px;color:#466178;font-weight:400;&quot;&gt;結果表とグラフ&lt;br&gt;モデルを MAT で保存・再利用&lt;br&gt;表は Excel / CSV、図は PNG&lt;/span&gt;&lt;/div&gt;" link="data:page/id,models" tooltip="参照ソース  app/ModelUsePage.m | app/ResultPanel.m" sourceFiles="app/ModelUsePage.m | app/ResultPanel.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;strokeWidth=1.2;fillColor=#E8F3FA;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=20;spacingRight=17;">
+            <mxGeometry x="1092" y="229" width="300" height="207" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="edge-open" edge="1" parent="1" source="open" target="configure" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#087872;strokeWidth=2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-configure" edge="1" parent="1" source="configure" target="analyze" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#087872;strokeWidth=2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-analyze" edge="1" parent="1" source="analyze" target="use" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#087872;strokeWidth=2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="viewpoints-accent" value="" vertex="1" parent="1" style="rounded=0;fillColor=#087872;strokeColor=none;pointerEvents=0;">
+          <mxGeometry x="48" y="481" width="4" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="viewpoints-title" value="&lt;span style=&quot;font-size:20px;color:#102745;font-weight:700;&quot;&gt;用途から詳しく見る&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="61" y="476" width="1331" height="30" as="geometry" />
+        </mxCell>
+        <object id="view-models" label="&lt;div style=&quot;line-height:1.30;&quot;&gt;&lt;span style=&quot;font-size:13px;color:#087872;font-weight:700;&quot;&gt;共通機能 ／ 一部 Pro 拡張&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:24px;color:#102745;font-weight:700;&quot;&gt;学習・推定・保存　›&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:17px;color:#466178;font-weight:400;&quot;&gt;3 種の学習とモデル再利用。&lt;br&gt;精度の比較から MAT 保存・SHAP まで。&lt;/span&gt;&lt;/div&gt;" link="data:page/id,models">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;strokeWidth=1.2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=20;spacingRight=17;">
+            <mxGeometry x="48" y="526" width="424" height="151" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="view-analyses" label="&lt;div style=&quot;line-height:1.30;&quot;&gt;&lt;span style=&quot;font-size:13px;color:#087872;font-weight:700;&quot;&gt;共通機能 ／ Pro 専用解析&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:24px;color:#102745;font-weight:700;&quot;&gt;専門解析・実験計画　›&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:17px;color:#466178;font-weight:400;&quot;&gt;炉内補間と実験計画、Sobol・因果探索・&lt;br&gt;階層ベイズ・コピュラ・ワードクラウド。&lt;/span&gt;&lt;/div&gt;" link="data:page/id,applications">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#91CBCA;strokeWidth=1.2;fillColor=#EDFAFA;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=20;spacingRight=17;">
+            <mxGeometry x="508" y="526" width="424" height="151" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="view-deploy" label="&lt;div style=&quot;line-height:1.30;&quot;&gt;&lt;span style=&quot;font-size:13px;color:#087872;font-weight:700;&quot;&gt;通常版 ／ Pro 版&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:24px;color:#102745;font-weight:700;&quot;&gt;起動・版・配布　›&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:17px;color:#466178;font-weight:400;&quot;&gt;起動アニメーションからホームへ。&lt;br&gt;版ごとの機能範囲と Windows 配布。&lt;/span&gt;&lt;/div&gt;" link="data:page/id,deployment">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;strokeWidth=1.2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=20;spacingRight=17;">
+            <mxGeometry x="968" y="526" width="424" height="151" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="boundary" value="&lt;div style=&quot;line-height:1.40;&quot;&gt;&lt;span style=&quot;font-size:15px;color:#57E4E0;font-weight:700;&quot;&gt;ローカル解析&lt;/span&gt;　&lt;span style=&quot;font-size:15px;color:#DCEBF4;font-weight:400;&quot;&gt;解析とファイル保存は利用者の PC 内。Pro 版で ODBC を実行すると、設定したデータベースと通信します。&lt;/span&gt;&lt;/div&gt;" vertex="1" parent="1" style="rounded=1;arcSize=10;absoluteArcSize=1;strokeColor=none;fillColor=#183B55;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=17;spacingRight=16;">
+          <mxGeometry x="48" y="709" width="1344" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="visible-source-note" value="&lt;span style=&quot;font-size:13px;color:#087872;font-weight:700;&quot;&gt;実装を確認するファイル　&lt;/span&gt;&lt;span style=&quot;font-size:12px;color:#466178;font-weight:400;&quot;&gt;app/launch_analysis_app.m　/　app/AnalysisController.m　/　app/DataSourceControl.m　/　app/ResultPanel.m&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="48" y="772" width="1344" height="29" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="input" name="02 データ取込・ODBC">
+    <mxGraphModel dx="1450" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1440" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="page-background" value="" vertex="1" parent="1" style="rounded=0;fillColor=#F3F8FB;strokeColor=none;pointerEvents=0;">
+          <mxGeometry x="0" y="0" width="1440" height="900" as="geometry" />
+        </mxCell>
+        <mxCell id="masthead" value="" vertex="1" parent="1" style="rounded=0;fillColor=#102745;strokeColor=none;pointerEvents=0;">
+          <mxGeometry x="0" y="0" width="1440" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="masthead-rule" value="" vertex="1" parent="1" style="rounded=0;fillColor=#57E4E0;strokeColor=none;pointerEvents=0;">
+          <mxGeometry x="0" y="148" width="1440" height="3" as="geometry" />
+        </mxCell>
+        <mxCell id="brand" value="&lt;span style=&quot;font-size:15px;color:#57E4E0;font-weight:700;&quot;&gt;PROCESS INSIGHT TOOL&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="48" y="20" width="940" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="chapter" value="&lt;span style=&quot;font-size:15px;color:#B7DDEB;font-weight:700;&quot;&gt;02 / 05   データ取込・ODBC&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=right;">
+          <mxGeometry x="1112" y="20" width="280" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="title" value="&lt;span style=&quot;font-size:38px;color:#FFFFFF;font-weight:700;&quot;&gt;データ取込と ODBC 接続&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="48" y="47" width="1344" height="53" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="&lt;span style=&quot;font-size:17px;color:#D8E9F4;font-weight:400;&quot;&gt;ファイルと SQL 結果は共通の表形式に変換し、保存モデルはデータ表と別に読み込む&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="49" y="103" width="1150" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="nav-line" value="" vertex="1" parent="1" style="rounded=0;fillColor=#D2E1E9;strokeColor=none;pointerEvents=0;">
+          <mxGeometry x="48" y="810" width="1344" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="nav-caption" value="&lt;span style=&quot;font-size:13px;color:#466178;font-weight:700;&quot;&gt;ページ移動&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="48" y="824" width="100" height="35" as="geometry" />
+        </mxCell>
+        <object id="nav-overview" label="&lt;span style=&quot;font-size:14px;color:#196480;font-weight:700;&quot;&gt;01  全体像&lt;/span&gt;" link="data:page/id,overview">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=center;">
+            <mxGeometry x="151" y="823" width="211" height="38" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="nav-input" value="&lt;span style=&quot;font-size:14px;color:#FFFFFF;font-weight:700;&quot;&gt;02  データ取込・ODBC&lt;/span&gt;" vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#102745;fillColor=#102745;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=center;">
+          <mxGeometry x="379" y="823" width="211" height="38" as="geometry" />
+        </mxCell>
+        <object id="nav-models" label="&lt;span style=&quot;font-size:14px;color:#196480;font-weight:700;&quot;&gt;03  学習・推定・保存&lt;/span&gt;" link="data:page/id,models">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=center;">
+            <mxGeometry x="607" y="823" width="211" height="38" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="nav-applications" label="&lt;span style=&quot;font-size:14px;color:#196480;font-weight:700;&quot;&gt;04  専門解析・実験計画&lt;/span&gt;" link="data:page/id,applications">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=center;">
+            <mxGeometry x="835" y="823" width="211" height="38" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="nav-deployment" label="&lt;span style=&quot;font-size:14px;color:#196480;font-weight:700;&quot;&gt;05  起動・版・配布&lt;/span&gt;" link="data:page/id,deployment">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=center;">
+            <mxGeometry x="1063" y="823" width="211" height="38" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="ingestion-accent" value="" vertex="1" parent="1" style="rounded=0;fillColor=#087872;strokeColor=none;pointerEvents=0;">
+          <mxGeometry x="48" y="182" width="4" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="ingestion-title" value="&lt;span style=&quot;font-size:20px;color:#102745;font-weight:700;&quot;&gt;解析画面へのデータの渡し方&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="61" y="177" width="1331" height="30" as="geometry" />
+        </mxCell>
+        <object id="file-input" label="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:22px;color:#102745;font-weight:700;&quot;&gt;Excel / CSV / サンプル&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px;color:#466178;font-weight:400;&quot;&gt;Excel はシートとヘッダー行を選択。&lt;br&gt;CSV もヘッダー行を指定できます。&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  core/read_input_data.m" sourceFiles="core/read_input_data.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;strokeWidth=1.2;fillColor=#E8F3FA;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=19;spacingRight=16;">
+            <mxGeometry x="48" y="228" width="311" height="104" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="sql-input" label="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:22px;color:#102745;font-weight:700;&quot;&gt;ODBC の SQL 結果&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px;color:#466178;font-weight:400;&quot;&gt;Pro 版の SQL 画面で結果を確認し、&lt;br&gt;「このデータを使う」で取り込み。&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  app/SqlQueryWindow.m | core/run_odbc_query.m" sourceFiles="app/SqlQueryWindow.m | core/run_odbc_query.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#91CBCA;strokeWidth=1.2;fillColor=#EDFAFA;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=19;spacingRight=16;">
+            <mxGeometry x="48" y="350" width="311" height="104" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="shared-format" label="&lt;div style=&quot;line-height:1.30;&quot;&gt;&lt;span style=&quot;font-size:13px;color:#087872;font-weight:700;&quot;&gt;共通の表データ&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:24px;color:#102745;font-weight:700;&quot;&gt;取込・プレビュー&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:17px;color:#466178;font-weight:400;&quot;&gt;列名・セル値・元の行番号を保持&lt;br&gt;空の列名と重複する列名を検査&lt;br&gt;SQL の値は画面向けに変換&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  app/DataSourceControl.m | core/query_result_to_data.m | core/read_input_data.m" sourceFiles="app/DataSourceControl.m | core/query_result_to_data.m | core/read_input_data.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;strokeWidth=1.2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=20;spacingRight=17;">
+            <mxGeometry x="420" y="228" width="383" height="226" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="map-columns" label="&lt;div style=&quot;line-height:1.30;&quot;&gt;&lt;span style=&quot;font-size:13px;color:#087872;font-weight:700;&quot;&gt;画面ごとに必要な列を準備&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:24px;color:#102745;font-weight:700;&quot;&gt;列の割当と解析へ&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:17px;color:#466178;font-weight:400;&quot;&gt;学習は説明変数・目的変数を選択&lt;br&gt;空欄行の除外。Pro 版は列別の補完も可能&lt;br&gt;炉内補間の計測値の空欄は未計測として扱う&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  app/ColumnMapper.m | app/MissingValuePanel.m | core/modeling_input_data.m | app/FurnacePage.m" sourceFiles="app/ColumnMapper.m | app/MissingValuePanel.m | core/modeling_input_data.m | app/FurnacePage.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;strokeWidth=1.2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=20;spacingRight=17;">
+            <mxGeometry x="866" y="228" width="526" height="226" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="file-to-format" edge="1" parent="1" source="file-input" target="shared-format" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#087872;strokeWidth=2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.27;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="db-to-format" edge="1" parent="1" source="sql-input" target="shared-format" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#087872;strokeWidth=2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.73;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="format-to-analysis" edge="1" parent="1" source="shared-format" target="map-columns" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#087872;strokeWidth=2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="pro-setting-accent" value="" vertex="1" parent="1" style="rounded=0;fillColor=#087872;strokeColor=none;pointerEvents=0;">
+          <mxGeometry x="48" y="485" width="4" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="pro-setting-title" value="&lt;span style=&quot;font-size:20px;color:#102745;font-weight:700;&quot;&gt;Pro 版の接続設定&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="61" y="480" width="1331" height="30" as="geometry" />
+        </mxCell>
+        <object id="settings" label="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:22px;color:#102745;font-weight:700;&quot;&gt;設定画面の入力値&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px;color:#466178;font-weight:400;&quot;&gt;DSN・ユーザー名、または接続文字列。&lt;br&gt;パスワードは専用の伏せ字欄に入力。&lt;br&gt;取得上限と SQL のタイムアウトも設定。&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  app/SettingsPage.m | core/odbc_connection_string.m" sourceFiles="app/SettingsPage.m | core/odbc_connection_string.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#91CBCA;strokeWidth=1.2;fillColor=#EDFAFA;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=19;spacingRight=16;">
+            <mxGeometry x="48" y="527" width="400" height="142" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="connection-test" label="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:22px;color:#102745;font-weight:700;&quot;&gt;接続テスト&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px;color:#466178;font-weight:400;&quot;&gt;設定画面に入力中の値で接続を確認。&lt;br&gt;保存や SQL 実行を伴わず成否を表示。&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  app/SettingsPage.m | core/odbc_connection_string.m | core/run_odbc_query.m" sourceFiles="app/SettingsPage.m | core/odbc_connection_string.m | core/run_odbc_query.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#91CBCA;strokeWidth=1.2;fillColor=#EDFAFA;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=19;spacingRight=16;">
+            <mxGeometry x="520" y="527" width="400" height="142" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="driver" label="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:22px;color:#102745;font-weight:700;&quot;&gt;接続先とドライバー&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px;color:#466178;font-weight:400;&quot;&gt;Windows の .NET ODBC から接続。&lt;br&gt;接続先に合ったドライバーが必要。&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  core/run_odbc_query.m" sourceFiles="core/run_odbc_query.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;strokeWidth=1.2;fillColor=#E8F3FA;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=19;spacingRight=16;">
+            <mxGeometry x="992" y="527" width="400" height="142" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="settings-to-test" edge="1" parent="1" source="settings" target="connection-test" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#087872;strokeWidth=2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="test-to-driver" edge="1" parent="1" source="connection-test" target="driver" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#087872;strokeWidth=2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="saved-and-memory" value="&lt;div style=&quot;line-height:1.40;&quot;&gt;&lt;span style=&quot;font-size:15px;color:#57E4E0;font-weight:700;&quot;&gt;接続設定と SQL&lt;/span&gt;　&lt;span style=&quot;font-size:15px;color:#DCEBF4;font-weight:400;&quot;&gt;SQL は保存して適用した接続設定を使用します。専用欄のパスワードはアプリの起動中だけ保持します。&lt;br&gt;炉内補間では Excel / CSV を使います。その他の対応画面では ODBC の取得行数に上限を設定できます。&lt;/span&gt;&lt;/div&gt;" vertex="1" parent="1" style="rounded=1;arcSize=10;absoluteArcSize=1;strokeColor=none;fillColor=#183B55;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=17;spacingRight=16;">
+          <mxGeometry x="48" y="698" width="1344" height="57" as="geometry" />
+        </mxCell>
+        <mxCell id="visible-source-note" value="&lt;span style=&quot;font-size:13px;color:#087872;font-weight:700;&quot;&gt;実装を確認するファイル　&lt;/span&gt;&lt;span style=&quot;font-size:12px;color:#466178;font-weight:400;&quot;&gt;app/SettingsPage.m　/　app/SqlQueryWindow.m　/　core/run_odbc_query.m　/　core/app_settings.m&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="48" y="772" width="1344" height="29" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="models" name="03 学習・推定・保存">
+    <mxGraphModel dx="1450" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1440" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="page-background" value="" vertex="1" parent="1" style="rounded=0;fillColor=#F3F8FB;strokeColor=none;pointerEvents=0;">
+          <mxGeometry x="0" y="0" width="1440" height="900" as="geometry" />
+        </mxCell>
+        <mxCell id="masthead" value="" vertex="1" parent="1" style="rounded=0;fillColor=#102745;strokeColor=none;pointerEvents=0;">
+          <mxGeometry x="0" y="0" width="1440" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="masthead-rule" value="" vertex="1" parent="1" style="rounded=0;fillColor=#57E4E0;strokeColor=none;pointerEvents=0;">
+          <mxGeometry x="0" y="148" width="1440" height="3" as="geometry" />
+        </mxCell>
+        <mxCell id="brand" value="&lt;span style=&quot;font-size:15px;color:#57E4E0;font-weight:700;&quot;&gt;PROCESS INSIGHT TOOL&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="48" y="20" width="940" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="chapter" value="&lt;span style=&quot;font-size:15px;color:#B7DDEB;font-weight:700;&quot;&gt;03 / 05   学習・推定・保存&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=right;">
+          <mxGeometry x="1112" y="20" width="280" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="title" value="&lt;span style=&quot;font-size:38px;color:#FFFFFF;font-weight:700;&quot;&gt;モデルの学習・推定・保存&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="48" y="47" width="1344" height="53" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="&lt;span style=&quot;font-size:17px;color:#D8E9F4;font-weight:400;&quot;&gt;学習した候補を評価し、MAT に保存するか、起動中のモデルをそのまま推定に使う&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="49" y="103" width="1150" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="nav-line" value="" vertex="1" parent="1" style="rounded=0;fillColor=#D2E1E9;strokeColor=none;pointerEvents=0;">
+          <mxGeometry x="48" y="810" width="1344" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="nav-caption" value="&lt;span style=&quot;font-size:13px;color:#466178;font-weight:700;&quot;&gt;ページ移動&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="48" y="824" width="100" height="35" as="geometry" />
+        </mxCell>
+        <object id="nav-overview" label="&lt;span style=&quot;font-size:14px;color:#196480;font-weight:700;&quot;&gt;01  全体像&lt;/span&gt;" link="data:page/id,overview">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=center;">
+            <mxGeometry x="151" y="823" width="211" height="38" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="nav-input" label="&lt;span style=&quot;font-size:14px;color:#196480;font-weight:700;&quot;&gt;02  データ取込・ODBC&lt;/span&gt;" link="data:page/id,input">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=center;">
+            <mxGeometry x="379" y="823" width="211" height="38" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="nav-models" value="&lt;span style=&quot;font-size:14px;color:#FFFFFF;font-weight:700;&quot;&gt;03  学習・推定・保存&lt;/span&gt;" vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#102745;fillColor=#102745;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=center;">
+          <mxGeometry x="607" y="823" width="211" height="38" as="geometry" />
+        </mxCell>
+        <object id="nav-applications" label="&lt;span style=&quot;font-size:14px;color:#196480;font-weight:700;&quot;&gt;04  専門解析・実験計画&lt;/span&gt;" link="data:page/id,applications">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=center;">
+            <mxGeometry x="835" y="823" width="211" height="38" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="nav-deployment" label="&lt;span style=&quot;font-size:14px;color:#196480;font-weight:700;&quot;&gt;05  起動・版・配布&lt;/span&gt;" link="data:page/id,deployment">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=center;">
+            <mxGeometry x="1063" y="823" width="211" height="38" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="modeling-accent" value="" vertex="1" parent="1" style="rounded=0;fillColor=#087872;strokeColor=none;pointerEvents=0;">
+          <mxGeometry x="48" y="183" width="4" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="modeling-title" value="&lt;span style=&quot;font-size:20px;color:#102745;font-weight:700;&quot;&gt;3 つの学習画面で共通の操作&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="61" y="178" width="1331" height="30" as="geometry" />
+        </mxCell>
+        <object id="read" label="&lt;div style=&quot;line-height:1.30;&quot;&gt;&lt;span style=&quot;font-size:13px;color:#087872;font-weight:700;&quot;&gt;01&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:22px;color:#102745;font-weight:700;&quot;&gt;データを開く&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px;color:#466178;font-weight:400;&quot;&gt;取込・プレビュー&lt;br&gt;データの傾向をグラフで確認&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  app/ModelingPage.m | app/DataExplorer.m" sourceFiles="app/ModelingPage.m | app/DataExplorer.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;strokeWidth=1.2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=20;spacingRight=17;">
+            <mxGeometry x="48" y="225" width="300" height="150" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="columns" label="&lt;div style=&quot;line-height:1.30;&quot;&gt;&lt;span style=&quot;font-size:13px;color:#087872;font-weight:700;&quot;&gt;02&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:22px;color:#102745;font-weight:700;&quot;&gt;変数を選ぶ&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px;color:#466178;font-weight:400;&quot;&gt;説明変数と目的変数&lt;br&gt;列順と欠損値の扱いを決定&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  app/ColumnMapper.m | core/modeling_input_data.m" sourceFiles="app/ColumnMapper.m | core/modeling_input_data.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;strokeWidth=1.2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=20;spacingRight=17;">
+            <mxGeometry x="396" y="225" width="300" height="150" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="fit" label="&lt;div style=&quot;line-height:1.30;&quot;&gt;&lt;span style=&quot;font-size:13px;color:#087872;font-weight:700;&quot;&gt;03&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:22px;color:#102745;font-weight:700;&quot;&gt;条件を決めて実行&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px;color:#466178;font-weight:400;&quot;&gt;方式・カーネル・評価条件&lt;br&gt;条件と目的変数ごとに学習&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  app/ModelingPage.m | core/train_modeling_candidate.m" sourceFiles="app/ModelingPage.m | core/train_modeling_candidate.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;strokeWidth=1.2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=20;spacingRight=17;">
+            <mxGeometry x="744" y="225" width="300" height="150" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="review" label="&lt;div style=&quot;line-height:1.30;&quot;&gt;&lt;span style=&quot;font-size:13px;color:#087872;font-weight:700;&quot;&gt;04&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:22px;color:#102745;font-weight:700;&quot;&gt;結果を比べて保存&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px;color:#466178;font-weight:400;&quot;&gt;精度順位・実測と予測・残差&lt;br&gt;選択モデル・予測表を保存&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  app/ModelingPage.m | app/ResultPanel.m" sourceFiles="app/ModelingPage.m | app/ResultPanel.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;strokeWidth=1.2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=20;spacingRight=17;">
+            <mxGeometry x="1092" y="225" width="300" height="150" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="edge-read" edge="1" parent="1" source="read" target="columns" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#087872;strokeWidth=2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-columns" edge="1" parent="1" source="columns" target="fit" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#087872;strokeWidth=2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-fit" edge="1" parent="1" source="fit" target="review" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#087872;strokeWidth=2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <object id="methods" label="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:22px;color:#102745;font-weight:700;&quot;&gt;学習の種類と版による拡張&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px;color:#466178;font-weight:400;&quot;&gt;APC は既定の4変数で GPR。Swing Curve は膜厚に対する線幅変動。汎用回帰は任意の列で GPR・重回帰・PLS・森林・バギング木。&lt;br&gt;Pro 版は周期カーネル、加法 GPR、EBM・ブースティング木、パラメーター探索、時系列の交差検証などを追加。&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  core/train_apc_model.m | core/train_swing_curve_model.m | core/train_modeling_candidate.m" sourceFiles="core/train_apc_model.m | core/train_swing_curve_model.m | core/train_modeling_candidate.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;strokeWidth=1.2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=19;spacingRight=16;">
+            <mxGeometry x="48" y="399" width="1344" height="94" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="reuse-accent" value="" vertex="1" parent="1" style="rounded=0;fillColor=#087872;strokeColor=none;pointerEvents=0;">
+          <mxGeometry x="48" y="523" width="4" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="reuse-title" value="&lt;span style=&quot;font-size:20px;color:#102745;font-weight:700;&quot;&gt;学習結果の受け渡しと出力&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="61" y="518" width="1331" height="30" as="geometry" />
+        </mxCell>
+        <object id="model-store" label="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:22px;color:#102745;font-weight:700;&quot;&gt;起動中のモデル・MAT&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px;color:#466178;font-weight:400;&quot;&gt;学習直後は ModelStore から選択。&lt;br&gt;保存 MAT は GPR が Train_Model、&lt;br&gt;その他の回帰が Regression_Model。&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  app/ModelStore.m | core/save_train_model.m | core/save_regression_model.m" sourceFiles="app/ModelStore.m | core/save_train_model.m | core/save_regression_model.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;strokeWidth=1.2;fillColor=#E8F3FA;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=19;spacingRight=16;">
+            <mxGeometry x="48" y="568" width="410" height="126" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="inference" label="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:22px;color:#102745;font-weight:700;&quot;&gt;推定・SHAP&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px;color:#466178;font-weight:400;&quot;&gt;モデルを選び、新しいデータの列を割当。&lt;br&gt;推定値と SHAP 分布・依存図を表示。&lt;br&gt;実測列を選ぶと精度・残差も計算。&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  app/ModelUsePage.m | core/calc_shap_dependence.m" sourceFiles="app/ModelUsePage.m | core/calc_shap_dependence.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;strokeWidth=1.2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=19;spacingRight=16;">
+            <mxGeometry x="515" y="568" width="410" height="126" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="model-export" label="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:22px;color:#102745;font-weight:700;&quot;&gt;予測・説明の出力&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px;color:#466178;font-weight:400;&quot;&gt;データ・予測・残差・SHAP を一表にまとめ、&lt;br&gt;Excel / CSV で保存。図は PNG 保存・コピー。&lt;br&gt;画面では Pro 版の SHAP 交互作用も確認。&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  app/ModelingPage.m | app/ModelUsePage.m | app/ResultPanel.m" sourceFiles="app/ModelingPage.m | app/ModelUsePage.m | app/ResultPanel.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;strokeWidth=1.2;fillColor=#E8F3FA;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=19;spacingRight=16;">
+            <mxGeometry x="982" y="568" width="410" height="126" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="reuse-model" edge="1" parent="1" source="model-store" target="inference" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#087872;strokeWidth=2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="export-inference" edge="1" parent="1" source="inference" target="model-export" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#087872;strokeWidth=2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="model-boundary" value="&lt;div style=&quot;line-height:1.40;&quot;&gt;&lt;span style=&quot;font-size:15px;color:#57E4E0;font-weight:700;&quot;&gt;MAT と学習ログ&lt;/span&gt;　&lt;span style=&quot;font-size:15px;color:#DCEBF4;font-weight:400;&quot;&gt;保存時にモデルの構造と予測値を検証。MAT は学習データを含むことがあるため、元の測定データと同じ管理区分で扱います。&lt;br&gt;学習・モデル保存の条件や結果は training.jsonl に記録します。&lt;/span&gt;&lt;/div&gt;" vertex="1" parent="1" style="rounded=1;arcSize=10;absoluteArcSize=1;strokeColor=none;fillColor=#183B55;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=17;spacingRight=16;">
+          <mxGeometry x="48" y="708" width="1344" height="51" as="geometry" />
+        </mxCell>
+        <mxCell id="visible-source-note" value="&lt;span style=&quot;font-size:13px;color:#087872;font-weight:700;&quot;&gt;実装を確認するファイル　&lt;/span&gt;&lt;span style=&quot;font-size:12px;color:#466178;font-weight:400;&quot;&gt;app/ModelingPage.m　/　app/ModelUsePage.m　/　core/verify_saved_model.m　/　core/write_training_log.m&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="48" y="772" width="1344" height="29" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="applications" name="04 専門解析・実験計画">
+    <mxGraphModel dx="1450" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1440" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="page-background" value="" vertex="1" parent="1" style="rounded=0;fillColor=#F3F8FB;strokeColor=none;pointerEvents=0;">
+          <mxGeometry x="0" y="0" width="1440" height="900" as="geometry" />
+        </mxCell>
+        <mxCell id="masthead" value="" vertex="1" parent="1" style="rounded=0;fillColor=#102745;strokeColor=none;pointerEvents=0;">
+          <mxGeometry x="0" y="0" width="1440" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="masthead-rule" value="" vertex="1" parent="1" style="rounded=0;fillColor=#57E4E0;strokeColor=none;pointerEvents=0;">
+          <mxGeometry x="0" y="148" width="1440" height="3" as="geometry" />
+        </mxCell>
+        <mxCell id="brand" value="&lt;span style=&quot;font-size:15px;color:#57E4E0;font-weight:700;&quot;&gt;PROCESS INSIGHT TOOL&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="48" y="20" width="940" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="chapter" value="&lt;span style=&quot;font-size:15px;color:#B7DDEB;font-weight:700;&quot;&gt;04 / 05   専門解析・実験計画&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=right;">
+          <mxGeometry x="1112" y="20" width="280" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="title" value="&lt;span style=&quot;font-size:38px;color:#FFFFFF;font-weight:700;&quot;&gt;炉内補間・実験計画と Pro 解析&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="48" y="47" width="1344" height="53" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="&lt;span style=&quot;font-size:17px;color:#D8E9F4;font-weight:400;&quot;&gt;解析の目的ごとに、使う入力と得られる結果を確認する&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="49" y="103" width="1150" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="nav-line" value="" vertex="1" parent="1" style="rounded=0;fillColor=#D2E1E9;strokeColor=none;pointerEvents=0;">
+          <mxGeometry x="48" y="810" width="1344" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="nav-caption" value="&lt;span style=&quot;font-size:13px;color:#466178;font-weight:700;&quot;&gt;ページ移動&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="48" y="824" width="100" height="35" as="geometry" />
+        </mxCell>
+        <object id="nav-overview" label="&lt;span style=&quot;font-size:14px;color:#196480;font-weight:700;&quot;&gt;01  全体像&lt;/span&gt;" link="data:page/id,overview">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=center;">
+            <mxGeometry x="151" y="823" width="211" height="38" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="nav-input" label="&lt;span style=&quot;font-size:14px;color:#196480;font-weight:700;&quot;&gt;02  データ取込・ODBC&lt;/span&gt;" link="data:page/id,input">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=center;">
+            <mxGeometry x="379" y="823" width="211" height="38" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="nav-models" label="&lt;span style=&quot;font-size:14px;color:#196480;font-weight:700;&quot;&gt;03  学習・推定・保存&lt;/span&gt;" link="data:page/id,models">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=center;">
+            <mxGeometry x="607" y="823" width="211" height="38" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="nav-applications" value="&lt;span style=&quot;font-size:14px;color:#FFFFFF;font-weight:700;&quot;&gt;04  専門解析・実験計画&lt;/span&gt;" vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#102745;fillColor=#102745;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=center;">
+          <mxGeometry x="835" y="823" width="211" height="38" as="geometry" />
+        </mxCell>
+        <object id="nav-deployment" label="&lt;span style=&quot;font-size:14px;color:#196480;font-weight:700;&quot;&gt;05  起動・版・配布&lt;/span&gt;" link="data:page/id,deployment">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=center;">
+            <mxGeometry x="1063" y="823" width="211" height="38" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="common-accent" value="" vertex="1" parent="1" style="rounded=0;fillColor=#087872;strokeColor=none;pointerEvents=0;">
+          <mxGeometry x="48" y="183" width="4" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="common-title" value="&lt;span style=&quot;font-size:20px;color:#102745;font-weight:700;&quot;&gt;通常版と Pro 版で使える機能&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="61" y="178" width="1331" height="30" as="geometry" />
+        </mxCell>
+        <object id="furnace" label="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:22px;color:#102745;font-weight:700;&quot;&gt;炉内補間&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px;color:#466178;font-weight:400;&quot;&gt;WaferId・BoatSlot・計測値・任意のバッチ列から、Run ごとに未計測位置を補間。&lt;br&gt;スプライン・多項式・RBF・GPR を内部 Slot の検証 RMSE で比較。&lt;br&gt;選択した補間モデルは専用の Furnace_Model として保存。&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  app/FurnacePage.m | core/interpolate_furnace_batches.m | core/save_furnace_model.m" sourceFiles="app/FurnacePage.m | core/interpolate_furnace_batches.m | core/save_furnace_model.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;strokeWidth=1.2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=19;spacingRight=16;">
+            <mxGeometry x="48" y="225" width="654" height="152" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="doe" label="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:22px;color:#102745;font-weight:700;&quot;&gt;実験計画作成&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px;color:#466178;font-weight:400;&quot;&gt;因子・水準・実験数を選び、D 最適・I 最適・直交表の計画を作成。&lt;br&gt;効率・予測分散・交絡を確認し、実験条件の表を保存。&lt;br&gt;Pro 版は既存の計画を取り込み、実験条件を追加できます。&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  app/DesignPage.m | core/create_experiment_design.m | core/design_metrics.m" sourceFiles="app/DesignPage.m | core/create_experiment_design.m | core/design_metrics.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;strokeWidth=1.2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=19;spacingRight=16;">
+            <mxGeometry x="738" y="225" width="654" height="152" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="pro-only-accent" value="" vertex="1" parent="1" style="rounded=0;fillColor=#087872;strokeColor=none;pointerEvents=0;">
+          <mxGeometry x="48" y="416" width="4" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="pro-only-title" value="&lt;span style=&quot;font-size:20px;color:#102745;font-weight:700;&quot;&gt;Pro 版の専用機能&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="61" y="411" width="1331" height="30" as="geometry" />
+        </mxCell>
+        <object id="sobol" label="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:22px;color:#102745;font-weight:700;&quot;&gt;Sobol 感度解析&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:15px;color:#466178;font-weight:400;&quot;&gt;データまたは保存モデルから&lt;br&gt;1 次・全効果指数を算出。&lt;br&gt;予測値の分布も表示。&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  app/SobolPage.m | core/calc_sobol_indices.m" sourceFiles="app/SobolPage.m | core/calc_sobol_indices.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#91CBCA;strokeWidth=1.2;fillColor=#EDFAFA;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=19;spacingRight=16;">
+            <mxGeometry x="48" y="459" width="256" height="183" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="causal" label="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:22px;color:#102745;font-weight:700;&quot;&gt;因果探索&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:15px;color:#466178;font-weight:400;&quot;&gt;PC / DirectLiNGAM で&lt;br&gt;最大 50 列の関係を探索。&lt;br&gt;事前知識を反映して図示。&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  app/CausalPage.m | core/causal_discovery.m" sourceFiles="app/CausalPage.m | core/causal_discovery.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#91CBCA;strokeWidth=1.2;fillColor=#EDFAFA;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=19;spacingRight=16;">
+            <mxGeometry x="320" y="459" width="256" height="183" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="bayes" label="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:22px;color:#102745;font-weight:700;&quot;&gt;階層ベイズ&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:15px;color:#466178;font-weight:400;&quot;&gt;回帰に使う変数と群を指定。&lt;br&gt;全体の傾向を踏まえ、&lt;br&gt;群別の回帰係数を推定。&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  app/BayesPage.m | core/hierarchical_bayes.m" sourceFiles="app/BayesPage.m | core/hierarchical_bayes.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#91CBCA;strokeWidth=1.2;fillColor=#EDFAFA;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=19;spacingRight=16;">
+            <mxGeometry x="592" y="459" width="256" height="183" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="copula" label="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:22px;color:#102745;font-weight:700;&quot;&gt;コピュラ乱数生成&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:15px;color:#466178;font-weight:400;&quot;&gt;データまたは分布と順位&lt;br&gt;相関を指定して乱数を生成。&lt;br&gt;結果を表と図で表示。&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  app/CopulaPage.m | core/copula_generate.m" sourceFiles="app/CopulaPage.m | core/copula_generate.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#91CBCA;strokeWidth=1.2;fillColor=#EDFAFA;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=19;spacingRight=16;">
+            <mxGeometry x="864" y="459" width="256" height="183" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="words" label="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:22px;color:#102745;font-weight:700;&quot;&gt;ワードクラウド&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:15px;color:#466178;font-weight:400;&quot;&gt;直接入力または .txt の文章。&lt;br&gt;指定語を除外して単語の&lt;br&gt;出現頻度を図と表で確認。&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  app/WordCloudPage.m | core/create_wordCloud.m" sourceFiles="app/WordCloudPage.m | core/create_wordCloud.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#91CBCA;strokeWidth=1.2;fillColor=#EDFAFA;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=19;spacingRight=16;">
+            <mxGeometry x="1136" y="459" width="256" height="183" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="edition-data" value="&lt;div style=&quot;line-height:1.40;&quot;&gt;&lt;span style=&quot;font-size:15px;color:#57E4E0;font-weight:700;&quot;&gt;データの傾向表示&lt;/span&gt;　&lt;span style=&quot;font-size:15px;color:#DCEBF4;font-weight:400;&quot;&gt;学習画面の単変量グラフとカテゴリの経路図（Parallel Sets・Sankey・Alluvial）は両版で利用できます。&lt;br&gt;相関マトリックス・主成分分析・クラスタリングなどは Pro 版の追加機能です。&lt;/span&gt;&lt;/div&gt;" vertex="1" parent="1" style="rounded=1;arcSize=10;absoluteArcSize=1;strokeColor=none;fillColor=#183B55;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=17;spacingRight=16;">
+          <mxGeometry x="48" y="679" width="1344" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="visible-source-note" value="&lt;span style=&quot;font-size:13px;color:#087872;font-weight:700;&quot;&gt;実装を確認するファイル　&lt;/span&gt;&lt;span style=&quot;font-size:12px;color:#466178;font-weight:400;&quot;&gt;app/AnalysisController.m　/　app/FurnacePage.m　/　app/DesignPage.m　/　app/DataExplorer.m&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="48" y="772" width="1344" height="29" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="deployment" name="05 起動・版・配布">
+    <mxGraphModel dx="1450" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1440" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="page-background" value="" vertex="1" parent="1" style="rounded=0;fillColor=#F3F8FB;strokeColor=none;pointerEvents=0;">
+          <mxGeometry x="0" y="0" width="1440" height="900" as="geometry" />
+        </mxCell>
+        <mxCell id="masthead" value="" vertex="1" parent="1" style="rounded=0;fillColor=#102745;strokeColor=none;pointerEvents=0;">
+          <mxGeometry x="0" y="0" width="1440" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="masthead-rule" value="" vertex="1" parent="1" style="rounded=0;fillColor=#57E4E0;strokeColor=none;pointerEvents=0;">
+          <mxGeometry x="0" y="148" width="1440" height="3" as="geometry" />
+        </mxCell>
+        <mxCell id="brand" value="&lt;span style=&quot;font-size:15px;color:#57E4E0;font-weight:700;&quot;&gt;PROCESS INSIGHT TOOL&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="48" y="20" width="940" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="chapter" value="&lt;span style=&quot;font-size:15px;color:#B7DDEB;font-weight:700;&quot;&gt;05 / 05   起動・版・配布&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=right;">
+          <mxGeometry x="1112" y="20" width="280" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="title" value="&lt;span style=&quot;font-size:38px;color:#FFFFFF;font-weight:700;&quot;&gt;起動・エディション・Windows 配布&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="48" y="47" width="1344" height="53" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="&lt;span style=&quot;font-size:17px;color:#D8E9F4;font-weight:400;&quot;&gt;導入先は 64 ビット Windows。通常版と Pro 版は別々にビルドし、同梱 Runtime で動作する&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="49" y="103" width="1150" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="nav-line" value="" vertex="1" parent="1" style="rounded=0;fillColor=#D2E1E9;strokeColor=none;pointerEvents=0;">
+          <mxGeometry x="48" y="810" width="1344" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="nav-caption" value="&lt;span style=&quot;font-size:13px;color:#466178;font-weight:700;&quot;&gt;ページ移動&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="48" y="824" width="100" height="35" as="geometry" />
+        </mxCell>
+        <object id="nav-overview" label="&lt;span style=&quot;font-size:14px;color:#196480;font-weight:700;&quot;&gt;01  全体像&lt;/span&gt;" link="data:page/id,overview">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=center;">
+            <mxGeometry x="151" y="823" width="211" height="38" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="nav-input" label="&lt;span style=&quot;font-size:14px;color:#196480;font-weight:700;&quot;&gt;02  データ取込・ODBC&lt;/span&gt;" link="data:page/id,input">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=center;">
+            <mxGeometry x="379" y="823" width="211" height="38" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="nav-models" label="&lt;span style=&quot;font-size:14px;color:#196480;font-weight:700;&quot;&gt;03  学習・推定・保存&lt;/span&gt;" link="data:page/id,models">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=center;">
+            <mxGeometry x="607" y="823" width="211" height="38" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="nav-applications" label="&lt;span style=&quot;font-size:14px;color:#196480;font-weight:700;&quot;&gt;04  専門解析・実験計画&lt;/span&gt;" link="data:page/id,applications">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=center;">
+            <mxGeometry x="835" y="823" width="211" height="38" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="nav-deployment" value="&lt;span style=&quot;font-size:14px;color:#FFFFFF;font-weight:700;&quot;&gt;05  起動・版・配布&lt;/span&gt;" vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#102745;fillColor=#102745;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=center;">
+          <mxGeometry x="1063" y="823" width="211" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="startup-accent" value="" vertex="1" parent="1" style="rounded=0;fillColor=#087872;strokeColor=none;pointerEvents=0;">
+          <mxGeometry x="48" y="183" width="4" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="startup-title" value="&lt;span style=&quot;font-size:20px;color:#102745;font-weight:700;&quot;&gt;起動してホームを開くまで&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="61" y="178" width="1331" height="30" as="geometry" />
+        </mxCell>
+        <object id="entry" label="&lt;div style=&quot;line-height:1.30;&quot;&gt;&lt;span style=&quot;font-size:13px;color:#087872;font-weight:700;&quot;&gt;入口&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:24px;color:#102745;font-weight:700;&quot;&gt;アプリを起動&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:17px;color:#466178;font-weight:400;&quot;&gt;配布版 exe を起動&lt;br&gt;開発時は MATLAB R2025b&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  app/launch_analysis_app.m" sourceFiles="app/launch_analysis_app.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;strokeWidth=1.2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=20;spacingRight=17;">
+            <mxGeometry x="48" y="225" width="300" height="143" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="startup-animation" label="&lt;div style=&quot;line-height:1.30;&quot;&gt;&lt;span style=&quot;font-size:13px;color:#087872;font-weight:700;&quot;&gt;起動時に表示&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:24px;color:#102745;font-weight:700;&quot;&gt;アニメーション&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:17px;color:#466178;font-weight:400;&quot;&gt;ロゴと解析の流れを表示。&lt;br&gt;本体画面の準備中に動作。&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  app/launch_analysis_app.m | app/startup_splash.html" sourceFiles="app/launch_analysis_app.m | app/startup_splash.html">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;strokeWidth=1.2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=20;spacingRight=17;">
+            <mxGeometry x="396" y="225" width="300" height="143" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="controller" label="&lt;div style=&quot;line-height:1.30;&quot;&gt;&lt;span style=&quot;font-size:13px;color:#087872;font-weight:700;&quot;&gt;画面と設定の準備&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:24px;color:#102745;font-weight:700;&quot;&gt;アプリ本体&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:17px;color:#466178;font-weight:400;&quot;&gt;設定と版を読み、共通サービス&lt;br&gt;と左メニューを準備。&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  app/AnalysisController.m" sourceFiles="app/AnalysisController.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;strokeWidth=1.2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=20;spacingRight=17;">
+            <mxGeometry x="744" y="225" width="300" height="143" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="home" label="&lt;div style=&quot;line-height:1.30;&quot;&gt;&lt;span style=&quot;font-size:13px;color:#087872;font-weight:700;&quot;&gt;操作開始&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:24px;color:#102745;font-weight:700;&quot;&gt;ホーム&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:17px;color:#466178;font-weight:400;&quot;&gt;機能を選んだときに画面を生成。&lt;br&gt;設定・Help も左メニューから。&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  app/HomePage.m | app/AnalysisController.m" sourceFiles="app/HomePage.m | app/AnalysisController.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;strokeWidth=1.2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=20;spacingRight=17;">
+            <mxGeometry x="1092" y="225" width="300" height="143" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="boot-entry" edge="1" parent="1" source="entry" target="startup-animation" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#087872;strokeWidth=2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-startup-animation" edge="1" parent="1" source="startup-animation" target="controller" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#087872;strokeWidth=2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-controller" edge="1" parent="1" source="controller" target="home" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#087872;strokeWidth=2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="build-accent" value="" vertex="1" parent="1" style="rounded=0;fillColor=#087872;strokeColor=none;pointerEvents=0;">
+          <mxGeometry x="48" y="399" width="4" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="build-title" value="&lt;span style=&quot;font-size:20px;color:#102745;font-weight:700;&quot;&gt;ビルドから配布先へ&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="61" y="394" width="1331" height="30" as="geometry" />
+        </mxCell>
+        <object id="build-stage" label="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:22px;color:#102745;font-weight:700;&quot;&gt;Windows ビルド環境&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px;color:#466178;font-weight:400;&quot;&gt;MATLAB R2025b・Statistics and Machine&lt;br&gt;Learning Toolbox・MATLAB Compiler。&lt;br&gt;対象版のテスト後、版を固定してビルド。&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  build_windows.m | prepare_edition_build.m" sourceFiles="build_windows.m | prepare_edition_build.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;strokeWidth=1.2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=19;spacingRight=16;">
+            <mxGeometry x="48" y="442" width="410" height="130" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="install-package" label="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:22px;color:#102745;font-weight:700;&quot;&gt;EXE・インストーラー作成&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px;color:#466178;font-weight:400;&quot;&gt;通常版 / Pro 版は別の EXE。&lt;br&gt;実行ファイルと配布画面に共通のアイコン。&lt;br&gt;インストーラーには同版 Runtime を同梱。&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  build_windows.m" sourceFiles="build_windows.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;strokeWidth=1.2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=19;spacingRight=16;">
+            <mxGeometry x="515" y="442" width="410" height="130" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="runtime-pc" label="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:22px;color:#102745;font-weight:700;&quot;&gt;利用者の Windows PC&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px;color:#466178;font-weight:400;&quot;&gt;Runtime を同梱した配布物を導入。&lt;br&gt;利用者側に MATLAB の購入・導入は不要。&lt;br&gt;Pro 版の ODBC は接続先用ドライバーが必要。&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  build_windows.m | core/run_odbc_query.m" sourceFiles="build_windows.m | core/run_odbc_query.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;strokeWidth=1.2;fillColor=#E8F3FA;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=19;spacingRight=16;">
+            <mxGeometry x="982" y="442" width="410" height="130" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="build-to-package" edge="1" parent="1" source="build-stage" target="install-package" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#087872;strokeWidth=2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="package-to-runtime" edge="1" parent="1" source="install-package" target="runtime-pc" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#087872;strokeWidth=2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <object id="standard" label="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:22px;color:#102745;font-weight:700;&quot;&gt;通常版   ProcessInsightTool.exe&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px;color:#466178;font-weight:400;&quot;&gt;学習・炉内補間・推定 / SHAP・実験計画。&lt;br&gt;通常版には Pro 専用機能を含めず、サンプルと手順書は別途配布。&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  prepare_edition_build.m | build_windows.m" sourceFiles="prepare_edition_build.m | build_windows.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#C2D8E2;strokeWidth=1.2;fillColor=#FFFFFF;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=19;spacingRight=16;">
+            <mxGeometry x="48" y="606" width="654" height="107" as="geometry" />
+          </mxCell>
+        </object>
+        <object id="pro-edition" label="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:22px;color:#102745;font-weight:700;&quot;&gt;Pro 版   ProcessInsightToolPro.exe&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px;color:#466178;font-weight:400;&quot;&gt;Pro 専用解析と ODBC、学習・SHAP・実験計画の拡張を追加。&lt;br&gt;サンプルと利用手順書を同梱。&lt;/span&gt;&lt;/div&gt;" tooltip="参照ソース  prepare_edition_build.m | build_windows.m" sourceFiles="prepare_edition_build.m | build_windows.m">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=13;absoluteArcSize=1;strokeColor=#91CBCA;strokeWidth=1.2;fillColor=#EDFAFA;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=19;spacingRight=16;">
+            <mxGeometry x="738" y="606" width="654" height="107" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="verification-state" value="&lt;div style=&quot;line-height:1.40;&quot;&gt;&lt;span style=&quot;font-size:15px;color:#57E4E0;font-weight:700;&quot;&gt;配布時の検証記録&lt;/span&gt;　&lt;span style=&quot;font-size:15px;color:#DCEBF4;font-weight:400;&quot;&gt;Windows R2025b でのビルドとインストール・起動確認の状況は verification.md を参照。&lt;/span&gt;&lt;/div&gt;" vertex="1" parent="1" style="rounded=1;arcSize=10;absoluteArcSize=1;strokeColor=none;fillColor=#183B55;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;spacingLeft=17;spacingRight=16;">
+          <mxGeometry x="48" y="727" width="1344" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="visible-source-note" value="&lt;span style=&quot;font-size:13px;color:#087872;font-weight:700;&quot;&gt;実装を確認するファイル　&lt;/span&gt;&lt;span style=&quot;font-size:12px;color:#466178;font-weight:400;&quot;&gt;app/launch_analysis_app.m　/　app/startup_splash.html　/　build_windows.m　/　prepare_edition_build.m　/　verification.md&lt;/span&gt;" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;fontFamily=Arial;align=left;">
+          <mxGeometry x="48" y="777" width="1344" height="29" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

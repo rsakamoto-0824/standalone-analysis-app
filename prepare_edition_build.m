@@ -24,6 +24,10 @@ for folder = {'app', 'core'}
         copyfile(fullfile(project_root, relative), fullfile(staging, relative)); files{end+1} = relative; %#ok<AGROW>
     end
 end
+icon_folder = fullfile(staging, 'app', 'assets');
+mkdir(icon_folder);
+copyfile(fullfile(project_root, 'app', 'assets', 'pitool-icon.png'), icon_folder);
+files{end+1} = 'app/assets/pitool-icon.png';
 writeFile(fullfile(staging, 'core', 'app_edition.m'), sprintf('function edition = app_edition()\nedition = ''%s'';\nend\n', edition));
 if strcmp(edition, 'standard')
     path = fullfile(staging, 'app', 'plot_shap_figures.m'); source = fileread(path);
