@@ -4,6 +4,8 @@ classdef SettingsPage < AppPage
     properties (SetAccess = private)
         Fields = struct()
         PathInfo
+        % ODBC のパスワード欄（Pro 版）。伏せ字で入れ、設定ファイルには保存しない（起動中だけ App.OdbcPassword に持つ）。
+        OdbcPassword = []
     end
     properties (Constant)
         LABEL_WIDTH = 300
@@ -14,6 +16,10 @@ classdef SettingsPage < AppPage
         MAX_FACTORS = 8
         MAX_RUNS = 300
         MAX_SEED = 2^32 - 1
+        ODBC_MAX_ROWS = 1000000
+        ODBC_MAX_TIMEOUT = 3600
+        BASE_ROWS = 18
+        ODBC_ROWS = 7
     end
     methods
         function page = SettingsPage(app, parent)
@@ -23,7 +29,9 @@ classdef SettingsPage < AppPage
             outer = uigridlayout(page.Body, [3, 1]); outer.RowHeight = {40, '1x', 36}; outer.Padding = [0, 0, 0, 0];
             AppPage.hint(outer, ['ここで保存した設定は次回の起動にも反映します。Fit method・KL/MIビン数・実験計画のseed・炉内補間のRBF条件は、' ...
                 'この画面だけで変更します。テーマと文字の大きさは保存するとすぐ反映し、それ以外は次の実行から反映します。表示中の結果や学習済みモデルの一覧は消えません。']);
-            grid = uigridlayout(outer, [18, 3], 'Scrollable', 'on'); grid.RowHeight = repmat({28}, 1, 18); grid.RowSpacing = 6;
+            % Pro 版は ODBC の接続情報の欄（見出しを含めて ODBC_ROWS 行）を足す。
+            rows = page.BASE_ROWS; if strcmp(app.Edition, 'pro'), rows = rows + page.ODBC_ROWS; end
+            grid = uigridlayout(outer, [rows, 3], 'Scrollable', 'on'); grid.RowHeight = repmat({28}, 1, rows); grid.RowSpacing = 6;
             grid.ColumnWidth = {page.LABEL_WIDTH, page.FIELD_WIDTH, '1x'};
             page.heading(grid, '共通');
             page.label(grid, 'ファイルの保存先（最初に開くフォルダ）');
@@ -66,6 +74,7 @@ classdef SettingsPage < AppPage
             page.label(grid, 'RBFの正則化');
             page.Fields.RBFRidge = uieditfield(grid, 'numeric', 'Limits', [limits.MinimumRBFRidge, limits.MaximumRBFRidge], 'ValueDisplayFormat', '%.9g');
             page.note(grid, sprintf('%g 〜 %g', limits.MinimumRBFRidge, limits.MaximumRBFRidge));
+            if strcmp(app.Edition, 'pro'), page.buildOdbc(grid); end
             row = uigridlayout(outer, [1, 3]); row.Padding = [0, 0, 0, 0]; row.ColumnWidth = {220, 220, '1x'};
             AppPage.primaryButton(row, '設定を保存して適用', @(~, ~) page.save());
             uibutton(row, 'Text', '初期値を画面に戻す（保存前）', 'ButtonPushedFcn', @(~, ~) page.fill(app_settings('defaults')));
@@ -82,11 +91,18 @@ classdef SettingsPage < AppPage
                 field.Value = value;
             end
         end
+        function setPassword(page, value)
+            % パスワード欄に入れる（テストで使う。画面では伏せ字の欄に入れる）。
+            if isempty(page.OdbcPassword), error('settings:proOnly', 'パスワードの欄は Pro 版だけにあります。'); end
+            page.OdbcPassword.Data = char(string(value));
+        end
         function save(page)
             try
                 proposed = page.settings(); names = fieldnames(page.Fields);
                 for index = 1:numel(names), proposed.(names{index}) = page.Fields.(names{index}).Value; end
                 page.App.applySettings(proposed);
+                % パスワードは設定ファイルに書かず、起動中だけ使う。
+                if ~isempty(page.OdbcPassword), page.App.OdbcPassword = page.passwordValue(); end
                 page.message('設定を保存して適用しました。次の実行から反映します。');
             catch err
                 page.showError(err);
@@ -94,6 +110,31 @@ classdef SettingsPage < AppPage
         end
     end
     methods (Access = private)
+        function buildOdbc(page, grid)
+            % データベース（ODBC）の接続情報（Pro 版）。SQL のウィンドウ（データの「ODBC（SQL）…」）で使う。
+            page.heading(grid, 'データベース（ODBC。Pro版）');
+            page.label(grid, 'データソース名（DSN）');
+            page.Fields.OdbcDsn = uieditfield(grid, 'text'); page.note(grid, 'Windows の「ODBC データ ソース」で作った名前。');
+            page.label(grid, 'ユーザー名');
+            page.Fields.OdbcUser = uieditfield(grid, 'text'); page.note(grid, 'Windows 認証の DSN では空欄。');
+            page.label(grid, 'パスワード（保存しません）');
+            page.OdbcPassword = uihtml(grid, 'HTMLSource', fullfile(fileparts(mfilename('fullpath')), 'password_field.html'));
+            page.OdbcPassword.Data = page.App.OdbcPassword;
+            page.note(grid, '「設定を保存して適用」で、アプリを閉じるまで使います。');
+            page.label(grid, '接続文字列（DSN の代わり。任意）');
+            page.Fields.OdbcConnectionString = uieditfield(grid, 'text', 'Tooltip', ...
+                '例：Driver={ODBC Driver 18 for SQL Server};Server=サーバー名;Database=DB名;Trusted_Connection=Yes。パスワードは入れず、上の欄に入れます。');
+            page.note(grid, '入れたときは DSN・ユーザー名より優先します。');
+            page.label(grid, sprintf('受け取る最大の行数（1〜%d）', page.ODBC_MAX_ROWS));
+            page.Fields.OdbcMaxRows = page.integerField(grid, [1, page.ODBC_MAX_ROWS]); page.note(grid, '');
+            page.label(grid, sprintf('待つ時間の上限（秒。1〜%d）', page.ODBC_MAX_TIMEOUT));
+            page.Fields.OdbcTimeout = page.integerField(grid, [1, page.ODBC_MAX_TIMEOUT]); page.note(grid, '');
+        end
+        function value = passwordValue(page)
+            value = page.OdbcPassword.Data;
+            if ~(ischar(value) || isstring(value)), value = ''; end
+            value = char(value);
+        end
         function chooseFolder(page)
             folder = uigetdir(page.Fields.SaveFolder.Value, 'ファイルの保存先');
             figure(page.App.Window);
@@ -109,7 +150,7 @@ classdef SettingsPage < AppPage
             uilabel(grid, 'Text', text);
         end
         function field = integerField(~, grid, limits)
-            field = uieditfield(grid, 'numeric', 'Limits', limits, 'RoundFractionalValues', 'on');
+            field = uieditfield(grid, 'numeric', 'Limits', limits, 'RoundFractionalValues', 'on', 'ValueDisplayFormat', '%.0f');  % 100000 を 1e+05 と出さない
         end
     end
 end

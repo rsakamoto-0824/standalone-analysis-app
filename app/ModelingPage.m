@@ -468,7 +468,8 @@ classdef ModelingPage < AppPage
                 if page.isPro(), kernels = constants.SWING_KERNELS; end
             end
             % Pro 版の汎用回帰では、説明変数ごとの効果の和で表す加法カーネル（additive）も選べる。
-            if strcmp(page.Kind, 'generic') && page.isPro(), kernels = [kernels, {'additive'}]; end
+            % additive2 は、加法カーネルに2つの説明変数の組の交互作用の項を足したもの（Pro 版）。
+            if strcmp(page.Kind, 'generic') && page.isPro(), kernels = [kernels, {'additive', 'additive2'}]; end
             if ~any(strcmp(kernels, default_kernel)), default_kernel = constants.DEFAULT_KERNEL; end
             heights = {22, 190, 44};
             if strcmp(page.Kind, 'generic')
@@ -847,7 +848,7 @@ classdef ModelingPage < AppPage
             mapping = page.currentMapping(); mask = false(1, size(mapping, 1));
             if ~isempty(mapping), mask = ismember(mapping(:, 3)', page.qualitativeColumns()); end
             if any(mask), categorical = struct('Mask', mask, 'Levels', {levels}); end
-            if ~page.isPro() && any(strcmp(kernels, 'additive')), error('modeling:proOnly', '加法カーネルは Pro 版だけで使えます。'); end
+            if ~page.isPro() && any(ismember(kernels, {'additive', 'additive2'})), error('modeling:proOnly', '加法カーネルは Pro 版だけで使えます。'); end
             extra = struct();
             if strcmp(page.Kind, 'generic')
                 extra.Loss = struct('Type', 'squared', 'Quantile', NaN);

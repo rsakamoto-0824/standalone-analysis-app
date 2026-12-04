@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>SQL エディター</title>
+<style>
+  /* SQL の入力欄。透明な入力欄（textarea）を、色を付けた文字（pre）の上に重ねて、予約語などに色を付ける。 */
+  :root {
+    --background: #ffffff; --text: #1f2933; --border: #b8c2cc; --caret: #1f2933;
+    --keyword: #0b57d0; --function: #8a3ffc; --string: #b3261e; --number: #0f7b6c; --comment: #6b7785;
+    --font: Consolas, "BIZ UDGothic", Menlo, monospace;
+  }
+  html, body { margin: 0; height: 100%; background: var(--background); }
+  .editor { position: relative; height: 100%; box-sizing: border-box; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+  .editor pre, .editor textarea {
+    position: absolute; inset: 0; margin: 0; padding: 8px 10px; box-sizing: border-box; width: 100%; height: 100%;
+    font: 14px/1.5 var(--font); white-space: pre-wrap; word-wrap: break-word; overflow: auto; tab-size: 4; border: 0;
+  }
+  .editor pre { color: var(--text); pointer-events: none; }
+  .editor textarea { color: transparent; background: transparent; caret-color: var(--caret); resize: none; outline: none; }
+  .editor textarea::selection { background: rgba(11, 87, 208, 0.25); color: transparent; }
+  .keyword { color: var(--keyword); font-weight: bold; }
+  .function { color: var(--function); }
+  .string { color: var(--string); }
+  .number { color: var(--number); }
+  .comment { color: var(--comment); font-style: italic; }
+</style>
+</head>
+<body>
+<div class="editor">
+  <pre id="highlight" aria-hidden="true"></pre>
+  <textarea id="sql" spellcheck="false" aria-label="SQL"></textarea>
+</div>
+<script>
+  // 予約語（SQL の文法の言葉）と、よく使う関数。大文字・小文字を区別しない。
+  const KEYWORDS = new Set(("SELECT FROM WHERE AND OR NOT IN IS NULL AS ON JOIN INNER LEFT RIGHT FULL OUTER CROSS GROUP BY ORDER " +
+    "HAVING ASC DESC DISTINCT TOP LIMIT OFFSET FETCH NEXT ROWS ONLY UNION ALL EXCEPT INTERSECT CASE WHEN THEN ELSE END " +
+    "BETWEEN LIKE EXISTS WITH INSERT INTO VALUES UPDATE SET DELETE CREATE TABLE VIEW DROP ALTER INDEX PRIMARY KEY " +
+    "FOREIGN REFERENCES DEFAULT TRUE FALSE OVER PARTITION ESCAPE NULLS FIRST LAST").split(" "));
+  const FUNCTIONS = new Set(("COUNT SUM AVG MIN MAX CAST CONVERT COALESCE NULLIF ISNULL NVL ROUND FLOOR CEILING ABS " +
+    "UPPER LOWER TRIM LTRIM RTRIM SUBSTRING SUBSTR LENGTH LEN REPLACE CONCAT DATEADD DATEDIFF DATEPART YEAR MONTH DAY " +
+    "GETDATE CURRENT_DATE CURRENT_TIMESTAMP ROW_NUMBER RANK DENSE_RANK LAG LEAD STDDEV VARIANCE").split(" "));
+  const TOKEN = /(--[^\n]*|\/\*[\s\S]*?\*\/)|('(?:[^']|'')*'?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][A-Za-z0-9_]*)/g;
+  const input = document.getElementById("sql");
+  const highlight = document.getElementById("highlight");
+  let component = null; let runRequests = 0;
+
+  function escapeHtml(text) {
+    return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  function gap(text) {
+    // 色を付けない部分。空白・改行だけのときは幅のない文字（U+200B）を添える。
+    // MATLAB の exportapp（画面の書き出し）が、空白だけの部分を落として語がつながって写るため。表示の位置は変わらない。
+    return /^\s+$/.test(text) ? escapeHtml(text) + "\u200B" : escapeHtml(text);
+  }
+  function colorize(text) {
+    let html = ""; let last = 0; let match;
+    TOKEN.lastIndex = 0;
+    while ((match = TOKEN.exec(text)) !== null) {
+      html += gap(text.slice(last, match.index));
+      const token = escapeHtml(match[0]);
+      if (match[1]) html += '<span class="comment">' + token + "</span>";
+      else if (match[2]) html += '<span class="string">' + token + "</span>";
+      else if (match[3]) html += '<span class="number">' + token + "</span>";
+      else if (KEYWORDS.has(match[4].toUpperCase())) html += '<span class="keyword">' + token + "</span>";
+      else if (FUNCTIONS.has(match[4].toUpperCase())) html += '<span class="function">' + token + "</span>";
+      else html += token;
+      last = TOKEN.lastIndex;
+    }
+    // 最後の改行の後ろも同じ高さになるよう、空白を1つ足す。
+    return html + escapeHtml(text.slice(last)) + " ";
+  }
+  function refresh() {
+    highlight.innerHTML = colorize(input.value);
+    highlight.scrollTop = input.scrollTop; highlight.scrollLeft = input.scrollLeft;
+  }
+  function send() {
+    if (component) component.Data = { Sql: input.value, RunRequest: runRequests };
+  }
+  input.addEventListener("input", () => { refresh(); send(); });
+  input.addEventListener("scroll", () => { highlight.scrollTop = input.scrollTop; highlight.scrollLeft = input.scrollLeft; });
+  input.addEventListener("keydown", (event) => {
+    // Tab で字下げ、Ctrl+Enter（Mac は Command+Enter）で実行。
+    if (event.key === "Tab") {
+      event.preventDefault();
+      const start = input.selectionStart; const end = input.selectionEnd;
+      input.value = input.value.slice(0, start) + "    " + input.value.slice(end);
+      input.selectionStart = input.selectionEnd = start + 4; refresh(); send();
+    } else if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault(); runRequests += 1; send();
+    }
+  });
+  // MATLAB の uihtml から呼ばれる。MATLAB 側で SQL を設定したら、入力欄へ写す。
+  function setup(htmlComponent) {
+    component = htmlComponent;
+    const apply = () => {
+      const data = component.Data;
+      if (data && typeof data.Sql === "string" && data.Sql !== input.value) { input.value = data.Sql; refresh(); }
+      if (data && typeof data.RunRequest === "number") runRequests = Math.max(runRequests, data.RunRequest);
+    };
+    component.addEventListener("DataChanged", apply);
+    apply();
+  }
+  // ブラウザーで直接開いたとき（確認用）は、例の SQL を表示する。
+  input.value = "-- 例：ロットごとの膜厚の平均\nSELECT lot_id, AVG(thickness) AS avg_thickness, COUNT(*) AS n\nFROM measurements\nWHERE process = 'LITHO' AND measured_at >= '2026-01-01'\nGROUP BY lot_id\nORDER BY avg_thickness DESC;";
+  refresh();
+</script>
+</body>
+</html>

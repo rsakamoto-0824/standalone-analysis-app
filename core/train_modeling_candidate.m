@@ -21,9 +21,10 @@ switch kind
                     'SearchParameters', searched, 'BestParameters', parameters);
             end
             model=ProcessRegressionModel(inputs,response,names,condition.Regressor,condition.Components,trees,parameters,options); warnings=strings(0,1);
-        elseif strcmp(condition.Kernel, 'additive') || (isfield(condition, 'Categorical') && ~isempty(condition.Categorical) && any(condition.Categorical.Mask))
-            % Pro 版：加法カーネル、または質的変数を含む GPR。
-            options = struct('Additive', strcmp(condition.Kernel, 'additive'), 'FitMethod', condition.FitMethod, ...
+        elseif ismember(condition.Kernel, {'additive', 'additive2'}) || (isfield(condition, 'Categorical') && ~isempty(condition.Categorical) && any(condition.Categorical.Mask))
+            % Pro 版：加法カーネル（additive2 は2次の交互作用の項つき）、または質的変数を含む GPR。
+            options = struct('Additive', ismember(condition.Kernel, {'additive', 'additive2'}), 'Interaction', strcmp(condition.Kernel, 'additive2'), ...
+                'FitMethod', condition.FitMethod, ...
                 'Categorical', false(1, size(inputs, 2)), 'Levels', {cell(1, size(inputs, 2))});
             if isfield(condition, 'Categorical') && ~isempty(condition.Categorical)
                 options.Categorical = condition.Categorical.Mask; options.Levels = condition.Categorical.Levels;

@@ -34,6 +34,8 @@ classdef DataExplorer < handle
         KIND_NAMES = {'単変量の傾向（散布図）', 'ヒストグラム', '相関マトリックス', '分散分析（ANOVA）', ...
             'Parallel Coordinates', 'Parallel Sets', 'Sankey Diagram', 'Alluvial Diagram', '主成分分析（PCA）', 'クラスタリング'}
         KIND_CODES = {'trend', 'histogram', 'correlation', 'anova', 'parallel', 'sets', 'sankey', 'alluvial', 'pca', 'cluster'}
+        % 通常版で選べるグラフ：単変量の傾向と、経路ごとの可視化（Parallel Sets・Sankey Diagram・Alluvial Diagram）。2026-12-03 から。
+        STANDARD_KINDS = {'trend', 'sets', 'sankey', 'alluvial'}
         COLOR_MODE_NAMES = {'自動（文字の列・種類が10以下の数値はグループ）', '量的（連続した色）', '質的（グループごとの色）'}
         COLOR_MODE_CODES = {'auto', 'numeric', 'category'}
         CLUSTER_METHOD_NAMES = {'k-means 法', 'Ward 法（階層型）'}
@@ -66,18 +68,18 @@ classdef DataExplorer < handle
             explorer.Owner = owner; explorer.IsPro = is_pro;
             grid = uigridlayout(parent, [1, 2]); grid.ColumnWidth = {explorer.LEFT_WIDTH, '1x'}; grid.Padding = [4, 4, 4, 4];
             % 入りきらないときは左の列ごと上下にスクロールする（ボタンや説明が切れないように）。
-            % 通常版は単変量の傾向だけのため、グラフの種類・列・群の欄を作らない（横軸・縦軸・色だけ）。
+            % 通常版のグラフは単変量の傾向と経路ごとの可視化（4種類）のため、群の分け方・群の数の欄は作らない。
             % 最後の '1x' の行は空き。欄が少なく画面に収まるとき（通常版）、固定の高さの行が引き伸ばされて間が広がらないように、余りをここで受ける。
             row_heights = {22, 104, 30, 30, 30, 30, 22, 110, 30, 30, 84, 38, '1x'};
-            if ~is_pro, row_heights = {30, 30, 30, 30, 84, 38, '1x'}; end
+            if ~is_pro, row_heights = {22, 84, 30, 30, 30, 30, 22, 110, 84, 38, '1x'}; end
             left = uigridlayout(grid, [numel(row_heights), 2], 'Scrollable', 'on'); left.Padding = [0, 0, 6, 0]; left.ColumnWidth = {80, '1x'};
             left.RowHeight = row_heights;
-            if is_pro
-                label = uilabel(left, 'Text', 'グラフ（複数選ぶと一括で描きます。Ctrl キーで複数選択）'); label.Layout.Column = [1, 2];
-                explorer.Kind = uilistbox(left, 'Items', explorer.KIND_NAMES, 'ItemsData', explorer.KIND_CODES, ...
-                    'Multiselect', 'on', 'Value', explorer.KIND_CODES(1), 'ValueChangedFcn', @(~, ~) explorer.kindChanged());
-                explorer.Kind.Layout.Column = [1, 2];
-            end
+            codes = explorer.KIND_CODES; if ~is_pro, codes = explorer.STANDARD_KINDS; end
+            names = explorer.KIND_NAMES(cellfun(@(code) find(strcmp(explorer.KIND_CODES, code)), codes));
+            label = uilabel(left, 'Text', 'グラフ（複数選ぶと一括で描きます。Ctrl キーで複数選択）'); label.Layout.Column = [1, 2];
+            explorer.Kind = uilistbox(left, 'Items', names, 'ItemsData', codes, ...
+                'Multiselect', 'on', 'Value', codes(1), 'ValueChangedFcn', @(~, ~) explorer.kindChanged());
+            explorer.Kind.Layout.Column = [1, 2];
             uilabel(left, 'Text', '横軸');
             explorer.XAxis = uidropdown(left, 'Items', {explorer.RECORD});
             uilabel(left, 'Text', '縦軸');
@@ -87,9 +89,9 @@ classdef DataExplorer < handle
             uilabel(left, 'Text', '色の扱い');
             explorer.ColorMode = uidropdown(left, 'Items', explorer.COLOR_MODE_NAMES, 'ItemsData', explorer.COLOR_MODE_CODES, ...
                 'Tooltip', '数値の列をグループ（質的変数）として色分けするか、連続した色（量的変数）で表すかを選びます。');
+            label = uilabel(left, 'Text', '列（複数選択は Ctrl キーを押しながらクリック）'); label.Layout.Column = [1, 2];
+            explorer.Columns = uilistbox(left, 'Items', {}, 'Value', {}, 'Multiselect', 'on'); explorer.Columns.Layout.Column = [1, 2];
             if is_pro
-                label = uilabel(left, 'Text', '列（複数選択は Ctrl キーを押しながらクリック）'); label.Layout.Column = [1, 2];
-                explorer.Columns = uilistbox(left, 'Items', {}, 'Value', {}, 'Multiselect', 'on'); explorer.Columns.Layout.Column = [1, 2];
                 uilabel(left, 'Text', '群の分け方');
                 explorer.ClusterMethod = uidropdown(left, 'Items', explorer.CLUSTER_METHOD_NAMES, 'ItemsData', explorer.CLUSTER_METHOD_CODES);
                 [~, explorer.ClusterCount] = AppPage.numberField(left, '群の数', explorer.DEFAULT_CLUSTERS, [2, 10], true);
@@ -113,11 +115,9 @@ classdef DataExplorer < handle
             default_y = '(数値の列がありません)'; if ~isempty(numeric), default_y = numeric{1}; end
             keepOr(explorer.YAxis, headers, default_y);
             keepOr(explorer.Color, [{explorer.NO_COLOR}, headers], explorer.NO_COLOR);
-            if explorer.IsPro
-                chosen = intersect(cellstr(string(explorer.Columns.Value)), headers, 'stable');
-                if isempty(chosen), chosen = numeric(1:min(numel(numeric), explorer.FLOW_LEVELS)); end
-                set(explorer.Columns, 'Items', headers, 'Value', chosen);
-            end
+            chosen = intersect(cellstr(string(explorer.Columns.Value)), headers, 'stable');
+            if isempty(chosen), chosen = numeric(1:min(numel(numeric), explorer.FLOW_LEVELS)); end
+            set(explorer.Columns, 'Items', headers, 'Value', chosen);
             % 別のデータを開いたときは、前のデータのグラフが混ざらないように消す。
             explorer.clearResults();
         end
@@ -139,13 +139,15 @@ classdef DataExplorer < handle
         end
         function configure(explorer, settings)
             % テストや他の画面から、選択をまとめて設定する入口（フィールド名は Kind・X・Y・Color・ColorMode・Columns・ClusterMethod・ClusterCount）。
-            % 通常版には単変量の傾向の欄（X・Y・Color・ColorMode）しかない。
+            % 通常版には群の欄（ClusterMethod・ClusterCount）がなく、グラフは単変量の傾向と経路ごとの可視化だけ。
             names = fieldnames(settings);
             for index = 1:numel(names)
                 value = settings.(names{index});
-                if ~explorer.IsPro && ismember(names{index}, {'Kind', 'Columns', 'ClusterMethod', 'ClusterCount'})
-                    if strcmp(names{index}, 'Kind') && isequal(cellstr(string(value)), {'trend'}), continue; end
-                    error('DataExplorer:proOnly', '通常版には「%s」の欄がありません（単変量の傾向だけ）。', names{index});
+                if ~explorer.IsPro && ismember(names{index}, {'ClusterMethod', 'ClusterCount'})
+                    error('DataExplorer:proOnly', '通常版には「%s」の欄がありません。', names{index});
+                end
+                if ~explorer.IsPro && strcmp(names{index}, 'Kind') && ~all(ismember(cellstr(string(value)), explorer.STANDARD_KINDS))
+                    error('DataExplorer:proOnly', '通常版で選べるグラフは、単変量の傾向・Parallel Sets・Sankey Diagram・Alluvial Diagram です。');
                 end
                 switch names{index}
                     case 'Kind', explorer.Kind.Value = cellstr(string(value)); explorer.kindChanged();
@@ -175,7 +177,7 @@ classdef DataExplorer < handle
                 kind = kinds{index}; name = explorer.KIND_NAMES{strcmp(explorer.KIND_CODES, kind)};
                 explorer.DrawCount = explorer.DrawCount + 1; explorer.Drawn{explorer.DrawCount} = kind;
                 try
-                    if ~strcmp(kind, 'trend')
+                    if ~ismember(kind, explorer.STANDARD_KINDS)
                         if ~explorer.IsPro, error('AnalysisApp:proOnly', 'このグラフは Pro 版だけで使えます。'); end
                         require_pro_feature('このグラフ');
                     end
@@ -217,8 +219,8 @@ classdef DataExplorer < handle
             enable = @(names) matlab.lang.OnOffSwitchState(any(ismember(names, kinds)));
             explorer.XAxis.Enable = enable(uses.X); explorer.YAxis.Enable = enable(uses.Y);
             explorer.Color.Enable = enable(uses.Color); explorer.ColorMode.Enable = enable({'trend', 'pca', 'sets', 'sankey', 'alluvial'});
+            explorer.Columns.Enable = enable(uses.Columns);
             if explorer.IsPro
-                explorer.Columns.Enable = enable(uses.Columns);
                 explorer.ClusterMethod.Enable = enable(uses.Cluster); explorer.ClusterCount.Enable = enable(uses.Cluster);
             end
             if isempty(kinds)
@@ -230,9 +232,7 @@ classdef DataExplorer < handle
             end
         end
         function kinds = selectedKinds(explorer)
-            % 通常版はグラフの種類の欄がなく、単変量の傾向だけを描く。
-            kinds = {'trend'};
-            if explorer.IsPro, kinds = cellstr(string(explorer.Kind.Value)); kinds = kinds(:)'; end
+            kinds = cellstr(string(explorer.Kind.Value)); kinds = kinds(:)';
         end
         % 描いた結果に「番号. 」を付けて追加する（前に描いた結果を上書きしないため）。
         function ax = addAxes(explorer, name)

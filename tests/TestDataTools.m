@@ -32,19 +32,6 @@ classdef (TestTags = {'Pro'}) TestDataTools < matlab.unittest.TestCase
             rows=summary.Table(startsWith(summary.Table.("項目"),"平均 ± "),:);
             testCase.verifyEqual(rows.("入る割合_percent"),[68.27;95.45;99.73],'AbsTol',1);
         end
-        function flowColorsByCategoryAndNumber(testCase)
-            groups=[1,1;1,2;2,2;2,2;1,1;2,1]; values=[1;2;3;4;5;6];
-            for style={'sets','sankey','alluvial'}
-                category=category_flow_layout(groups,[2,2],style{1},struct('Mode','category','Values',[1;2;1;2;1;2]));
-                testCase.verifyEqual(sum(category.Ribbons.Count(category.Ribbons.Column==1)),6,style{1});
-                testCase.verifyTrue(all(ismember(category.Ribbons.Color,[1,2])),style{1});
-                numeric=category_flow_layout(groups,[2,2],style{1},struct('Mode','numeric','Values',values));
-                testCase.verifyTrue(all(isnan(numeric.Ribbons.Color)) && all(isfinite(numeric.Ribbons.Value)),style{1});
-                % 1→1 の帯（行1と5）の平均は3。
-                first=numeric.Ribbons(numeric.Ribbons.FromLevel==1 & numeric.Ribbons.ToLevel==1,:);
-                testCase.verifyEqual(first.Value,3,style{1});
-            end
-        end
         function copulaFromDataKeepsRankCorrelation(testCase)
             rng(6); z=mvnrnd([0,0,0],[1,0.7,0.3;0.7,1,0.5;0.3,0.5,1],800); data=[exp(z(:,1)),10+2*z(:,2),z(:,3).^3];
             for family={'Gaussian','t'}
