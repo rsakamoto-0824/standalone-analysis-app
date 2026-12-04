@@ -6,10 +6,13 @@
 |---|---|---|
 | [機能紹介サムネイル](process-insight-tool-thumbnail.pptx) | 通常版とPro版に共通の機能を、APC学習結果の画面例とともに紹介 | PowerPoint、16:9、1枚 |
 | [機能アーキテクチャ](process-insight-tool-architecture.drawio) | 全体像、データ取込とDB接続、モデル学習と予測、補間と実験計画、起動とWindows配布 | draw.io、5ページ |
+| [機能アーキテクチャ（閲覧用HTML）](process-insight-tool-architecture.html) | 全体像と、通常版・Pro版の機能ごとの詳細図 | HTML、全14図 |
 | [インフォグラフ](process-insight-tool-infographic.png) | モデリング、Swing Curve、炉内補間、SHAP解析、実験計画、評価・出力の全体像 | 1672 × 941 px |
 | [グラレコ風サムネイル](process-insight-tool-sketchnote-thumbnail.png) | 紹介資料の表紙、動画・リンクのサムネイル | 1672 × 941 px |
 
 PowerPointでは見出しと画像を編集できます。draw.ioではファイルを開いて、全体像の各ブロックから詳細ページへ移動できます。
+
+HTMLをダウンロードしてブラウザーで開くと、左の目次から各図に切り替えられます。
 
 従来のPNG紹介画像にはPro版専用のレジスト膜厚SHAPの近似・カーブ評価も含まれます。通常版とPro版の利用範囲は[README](../../README.md)で確認してください。PNG画像はいずれも約16:9で、PowerPoint等へ挿入する際は縦横比を保って配置してください。
 
