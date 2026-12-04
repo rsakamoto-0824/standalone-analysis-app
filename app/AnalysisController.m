@@ -61,6 +61,9 @@ classdef AnalysisController < handle
                 'Predictor', @(model, inputs) predict(model, format_model_input(model, inputs)), ...
                 'Shap', @calc_shap_dependence, 'Denoise', @denoise_for_swing_curve, 'LoadModel', @load_analysis_model, ...
                 'Query', @run_odbc_query);
+            if strcmp(edition, 'pro')
+                app.Services.OdbcConnect = @(connection, seconds) run_odbc_query(connection, '', [], seconds, true);
+            end
             app.Window = window; window.Name = app.windowTitle();
             window.Position(3:4) = app.WINDOW_SIZE; window.Resize = 'on';
             app.PageObjects = containers.Map('KeyType', 'char', 'ValueType', 'any');

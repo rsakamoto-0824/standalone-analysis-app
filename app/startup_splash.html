@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Process Insight Tool</title>
+<link rel="icon" type="image/png" href="assets/pitool-icon.png">
+<style>
+    :root {
+        color-scheme: dark;
+        --navy: #102745;
+        --ink: #f1fffe;
+        --muted: #aec4d5;
+        --accent: #71e4e0;
+        --border: #37556d;
+        font-family: system-ui, "Meiryo UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        color: var(--ink);
+        background:
+            radial-gradient(ellipse at top right, #1c4657 0%, transparent 60%),
+            linear-gradient(145deg, var(--navy), #0a1a30);
+    }
+    main {
+        width: min(100%, 620px);
+        padding: 31px 37px 27px;
+    }
+    header { display: flex; align-items: center; gap: 16px; }
+    .brand-icon { width: 62px; height: 62px; }
+    h1 { margin: 0; font-size: 30px; line-height: 1.2; letter-spacing: -.02em; }
+    header p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+    #edition {
+        margin-left: auto;
+        padding: 4px 10px;
+        border: 1px solid #458889;
+        border-radius: 20px;
+        font-size: 12px;
+        color: var(--accent);
+    }
+    .process {
+        display: grid;
+        grid-template-columns: 1fr 43px 1fr 43px 1fr;
+        align-items: center;
+        margin: 32px 0 25px;
+    }
+    .step {
+        display: grid;
+        min-width: 0;
+        height: 100px;
+        place-content: center;
+        justify-items: center;
+        gap: 10px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: #132f48;
+        color: #dbedf1;
+        font-size: 13px;
+        animation: illuminate 3.3s ease-in-out infinite;
+    }
+    .step:nth-of-type(3) { animation-delay: .95s; }
+    .step:nth-of-type(5) { animation-delay: 1.9s; }
+    .wire {
+        position: relative;
+        height: 1px;
+        background: #4b7486;
+    }
+    .wire::after {
+        content: "";
+        position: absolute;
+        top: -2px;
+        left: 0;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 9px var(--accent);
+        animation: transfer 3.3s ease-in-out infinite;
+    }
+    .wire:nth-of-type(4)::after { animation-delay: .95s; }
+    .glyph { width: 41px; height: 33px; color: var(--accent); }
+    .data { display: grid; align-content: center; gap: 5px; }
+    .data i { height: 4px; border-radius: 2px; background: currentColor; }
+    .data i:nth-child(2) { width: 75%; }
+    .data i:nth-child(3) { width: 90%; }
+    canvas { width: 41px; height: 33px; }
+    .bars { display: flex; gap: 5px; align-items: end; }
+    .bars i { flex: 1; border-radius: 2px 2px 0 0; background: currentColor; }
+    .bars i:nth-child(1) { height: 37%; opacity: .6; }
+    .bars i:nth-child(2) { height: 63%; opacity: .8; }
+    .bars i:nth-child(3) { height: 100%; }
+    .status { color: var(--ink); font-size: 13px; }
+    .track {
+        height: 3px;
+        margin-top: 9px;
+        overflow: hidden;
+        border-radius: 3px;
+        background: #294761;
+    }
+    .track::after {
+        content: "";
+        display: block;
+        width: 32%;
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(to right, transparent, var(--accent));
+        animation: sweep 1.9s ease-in-out infinite;
+    }
+    @keyframes illuminate {
+        0%, 42%, 100% { border-color: var(--border); }
+        18% { border-color: #64babd; }
+    }
+    @keyframes transfer {
+        0%, 9% { opacity: 0; transform: translateX(0); }
+        17% { opacity: 1; }
+        35% { opacity: 1; transform: translateX(38px); }
+        42%, 100% { opacity: 0; transform: translateX(38px); }
+    }
+    @keyframes sweep {
+        from { transform: translateX(-100%); }
+        to { transform: translateX(315%); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .step, .wire::after, .track::after { animation: none; }
+        .wire::after { display: none; }
+        .track::after { background: var(--accent); }
+    }
+</style>
+</head>
+<body>
+<main>
+    <header>
+        <img class="brand-icon" src="assets/pitool-icon.png" alt="">
+        <div>
+            <h1>Process Insight Tool</h1>
+            <p>成膜・露光プロセス解析</p>
+        </div>
+        <span id="edition" hidden>Pro</span>
+    </header>
+    <div class="process" aria-label="計測データからモデリングと分析へ">
+        <div class="step">
+            <div class="glyph data" aria-hidden="true"><i></i><i></i><i></i></div>
+            <span>計測データ</span>
+        </div>
+        <div class="wire" aria-hidden="true"></div>
+        <div class="step">
+            <canvas id="curve" width="82" height="66" aria-hidden="true"></canvas>
+            <span>モデリング</span>
+        </div>
+        <div class="wire" aria-hidden="true"></div>
+        <div class="step">
+            <div class="glyph bars" aria-hidden="true"><i></i><i></i><i></i></div>
+            <span>分析結果</span>
+        </div>
+    </div>
+    <div class="status" role="status">起動中…</div>
+    <div class="track" aria-hidden="true"></div>
+</main>
+<script>
+    function setup(htmlComponent) {
+        document.getElementById("edition").hidden = htmlComponent.Data !== "pro";
+    }
+    const curve = document.getElementById("curve").getContext("2d");
+    curve.lineCap = "round";
+    curve.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--accent");
+    curve.lineWidth = 6;
+    curve.beginPath();
+    curve.moveTo(5, 56);
+    curve.bezierCurveTo(28, 56, 22, 16, 44, 18);
+    curve.bezierCurveTo(56, 19, 55, 36, 76, 9);
+    curve.stroke();
+</script>
+</body>
+</html>

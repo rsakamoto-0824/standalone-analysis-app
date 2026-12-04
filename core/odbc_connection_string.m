@@ -5,6 +5,9 @@ function text = odbc_connection_string(settings, password)
 if nargin < 2, password = ''; end
 custom = strtrim(char(string(settings.OdbcConnectionString)));
 if ~isempty(custom)
+    if ~isempty(regexpi(custom, '(^|;)\s*(PWD|Password)\s*=', 'once'))
+        error('odbc:password', '接続文字列のパスワード（PWD=・Password=）は、パスワード欄に入れてください。');
+    end
     text = custom;
 else
     dsn = strtrim(char(string(settings.OdbcDsn)));

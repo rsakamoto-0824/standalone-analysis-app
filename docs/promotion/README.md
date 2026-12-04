@@ -1,19 +1,21 @@
 # Process Insight Tool 紹介素材
 
-2026-10-31作成。配布時の説明資料や紹介ページに使用するPNG画像です。
+配布時の説明資料や紹介ページに使用できる素材です。
 
 | 素材 | 用途 | サイズ |
 |---|---|---|
+| [機能紹介サムネイル](process-insight-tool-thumbnail.pptx) | 通常版とPro版に共通の機能を、APC学習結果の画面例とともに紹介 | PowerPoint、16:9、1枚 |
+| [機能アーキテクチャ](process-insight-tool-architecture.drawio) | 全体像、データ取込とDB接続、モデル学習と予測、補間と実験計画、起動とWindows配布 | draw.io、5ページ |
 | [インフォグラフ](process-insight-tool-infographic.png) | モデリング、Swing Curve、炉内補間、SHAP解析、実験計画、評価・出力の全体像 | 1672 × 941 px |
 | [グラレコ風サムネイル](process-insight-tool-sketchnote-thumbnail.png) | 紹介資料の表紙、動画・リンクのサムネイル | 1672 × 941 px |
 
-紹介画像にはPro版専用のレジスト膜厚SHAPの近似・カーブ評価も含まれます。通常版とPro版の利用範囲は[README](../../README.md)で確認してください。
+PowerPointでは見出しと画像を編集できます。draw.ioではファイルを開いて、全体像の各ブロックから詳細ページへ移動できます。
 
-どちらも横長の約16:9です。PNGをそのままPowerPoint等へ挿入できます。タイトルや文字を切り落とさず、縦横比を保って配置してください。
+従来のPNG紹介画像にはPro版専用のレジスト膜厚SHAPの近似・カーブ評価も含まれます。通常版とPro版の利用範囲は[README](../../README.md)で確認してください。PNG画像はいずれも約16:9で、PowerPoint等へ挿入する際は縦横比を保って配置してください。
 
-図は機能を説明する概念図です。実画面、実測データ、モデルの精度を示す画像ではありません。機能の記述は[README](../../README.md)、[更新仕様](../ui-update.md)、[利用手順書](../user-guide/procedure-guide.html)に合わせています。Windows R2025bでのビルド・Runtime確認の状況は、[検証記録](../../verification.md)を参照してください。
+構成図とPNG紹介画像は機能を説明する概念図です。機能の記述は[README](../../README.md)、[更新仕様](../ui-update.md)、[利用手順書](../user-guide/procedure-guide.html)に合わせています。Windows R2025bでのビルド・Runtime確認の状況は、[検証記録](../../verification.md)を参照してください。
 
-制作にはimagegenスキルの組み込み画像生成ツールを使用しました。再制作・編集に使える[生成プロンプトと修正指示](image-prompts.md)を同梱しています。
+PNG紹介画像の再制作・編集に使える[生成プロンプトと修正指示](image-prompts.md)を同梱しています。
 
 ## 名称と互換性
 

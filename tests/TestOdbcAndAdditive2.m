@@ -15,6 +15,8 @@ classdef (TestTags = {'Pro'}) TestOdbcAndAdditive2 < matlab.unittest.TestCase
             testCase.verifyEqual(odbc_connection_string(settings,'p;w{d}'),'DSN=Fab DB;UID=reader;PWD={p;w{d}}}');
             settings.OdbcConnectionString='Driver={SQL Server};Server=s1;Trusted_Connection=Yes';
             testCase.verifyEqual(odbc_connection_string(settings,''),'Driver={SQL Server};Server=s1;Trusted_Connection=Yes');
+            settings.OdbcConnectionString='DSN=x;PWD=example';
+            testCase.verifyError(@()odbc_connection_string(settings,''),'odbc:password');
             empty=app_settings('defaults'); testCase.verifyError(@()odbc_connection_string(empty,''),'odbc:connection');
         end
         function settingsRejectPasswordInConnectionString(testCase)
@@ -39,8 +41,65 @@ classdef (TestTags = {'Pro'}) TestOdbcAndAdditive2 < matlab.unittest.TestCase
         end
         function queryWithoutOdbcStopsClearly(testCase)
             testCase.verifyError(@()run_odbc_query('DSN=x',''),'odbc:sql');
-            if ~ispc && exist('database','file')~=2
+            testCase.verifyError(@()run_odbc_query('DSN=x','',[],0,true),'MATLAB:expectedPositive');
+            if ~ispc && exist('database','file')~=2 && exist('database','class')~=8
                 testCase.verifyError(@()run_odbc_query('DSN=x','SELECT 1'),'odbc:unavailable');
+                testCase.verifyError(@()run_odbc_query('DSN=x','',[],5,true),'odbc:unavailable');
+            end
+        end
+        function testConnectionUsesUnsavedSettings(testCase)
+            testCase.assumeTrue(strcmp(version('-release'), '2025b') || strcmp(getenv('PROCESS_INSIGHT_DEV_RELEASE'), 'allow'));
+            fixture = testCase.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
+            window = uifigure('Visible', 'off');
+            testCase.addTeardown(@() delete(window));
+            app = AnalysisController(window, 'pro', fixture.Folder);
+            app.selectPage('settings');
+            page = app.page('settings');
+            observed_connection = '';
+            observed_timeout = [];
+            alert = '';
+            fail = false;
+            app.Services.OdbcConnect = @connect;
+            app.AlertFcn = @recordAlert;
+
+            page.Fields.OdbcDsn.Value = 'TestDB';
+            page.Fields.OdbcUser.Value = 'reader';
+            page.Fields.OdbcTimeout.Value = 30;
+            page.setPassword('test-only-value');
+            button = page.OdbcTestButton;
+            button.ButtonPushedFcn(button, []);
+
+            testCase.verifyEqual(observed_connection, 'DSN=TestDB;UID=reader;PWD=test-only-value');
+            testCase.verifyEqual(observed_timeout, page.ODBC_TEST_MAX_TIMEOUT);
+            testCase.verifyEqual(page.OdbcTestStatus.UserData, 'ok');
+            testCase.verifyEqual(app.Settings.OdbcDsn, '');
+            testCase.verifyEqual(app.OdbcPassword, '');
+            testCase.verifyFalse(isfile(app.SettingsPath));
+
+            fail = true;
+            page.Fields.OdbcTimeout.Value = 4;
+            page.Fields.OdbcTimeout.ValueChangedFcn(page.Fields.OdbcTimeout, []);
+            testCase.verifyEmpty(page.OdbcTestStatus.Text);
+            button.ButtonPushedFcn(button, []);
+            testCase.verifyEqual(observed_timeout, 4);
+            testCase.verifyEqual(page.OdbcTestStatus.Text, '接続できませんでした');
+            testCase.verifyTrue(logical(button.Enable));
+            testCase.verifyTrue(contains(alert, 'データベースに接続できません'));
+            testCase.verifyFalse(contains(alert, 'test-only-value'));
+            testCase.verifyFalse(any(contains(page.Status.Value, 'test-only-value')));
+
+            standard_window = uifigure('Visible', 'off');
+            testCase.addTeardown(@() delete(standard_window));
+            standard = AnalysisController(standard_window, 'standard', fixture.Folder);
+            testCase.verifyEmpty(standard.page('settings').OdbcTestButton);
+
+            function connect(connection, seconds)
+                observed_connection = connection;
+                observed_timeout = seconds;
+                if fail, error('test:driverFailure', '%s', connection); end
+            end
+            function recordAlert(message, ~, ~)
+                alert = message;
             end
         end
         function additiveKernelWithInteraction(testCase)
