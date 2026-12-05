@@ -106,6 +106,33 @@ classdef AnalysisController < handle
             % 画面は初めて開くときに作成する（起動を速くするため）。
             app.ensurePage(key); object = app.PageObjects(key);
         end
+        function entries = reusableTables(app, receiving_page)
+            % ほかの画面で現在使える表を、ファイルへ保存せず取得する。
+            entries = struct('Label', {}, 'Name', {}, 'Data', {});
+            for key = app.Navigation.Keys
+                if ~isKey(app.PageObjects, key{1}), continue; end
+                owner = app.PageObjects(key{1});
+                if isequal(owner, receiving_page), continue; end
+                title_text = app.Navigation.page(key{1}).Title;
+                if isprop(owner, 'Source') && ~isempty(owner.Source) && ~isempty(owner.Source.Data)
+                    data = owner.Source.Data;
+                    name = owner.Source.fileName();
+                    if (ischar(data.Sheet) || isstring(data.Sheet)) && strlength(string(data.Sheet)) > 0
+                        name = sprintf('%s / %s', name, data.Sheet);
+                    end
+                    entries(end + 1) = reusable_table_entry(title_text, name, data); %#ok<AGROW>
+                end
+                if isprop(owner, 'Result') && ~isempty(owner.Result)
+                    entries = [entries, owner.Result.reusableTables(title_text)]; %#ok<AGROW>
+                end
+                if isa(owner, 'ModelingPage')
+                    entries = [entries, owner.Explorer.Result.reusableTables(title_text)]; %#ok<AGROW>
+                    if ~isempty(owner.ModelTable.Data)
+                        entries(end + 1) = reusable_table_entry(title_text, 'モデルの一覧', owner.ModelTable.Data); %#ok<AGROW>
+                    end
+                end
+            end
+        end
         function applySettings(app, proposed)
             app.Settings = app_settings('save', app.SettingsPath, proposed);
             keys = app.PageObjects.keys();

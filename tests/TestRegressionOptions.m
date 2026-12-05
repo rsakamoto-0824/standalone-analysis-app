@@ -48,6 +48,23 @@ classdef TestRegressionOptions < matlab.unittest.TestCase
             plain=modeling_conditions({},{'linear','pls'},'sr',1);
             testCase.verifyEqual(modeling_condition_label(plain(1)),'重回帰'); testCase.verifyEqual(modeling_condition_label(plain(2)),'PLS（1成分）');
         end
+        function multipleQuantileConditionsKeepSingleModelsAndSeparateFilenames(testCase)
+            levels = parse_quantile_levels('0.9, 0.1  0.5');
+            testCase.verifyEqual(levels, [0.9, 0.1, 0.5]);
+            testCase.verifyError(@() parse_quantile_levels('0.1, 0.10'), 'modeling:duplicateQuantile');
+            for input = {'0, 1', '0.5, なし', '0.1,,0.9', '', NaN}
+                testCase.verifyError(@() parse_quantile_levels(input{1}), 'modeling:quantileLevels');
+            end
+            loss = struct('Type', 'quantile', 'Quantile', levels);
+            conditions = modeling_conditions({'matern52'}, {'gpr', 'linear', 'pls'}, 'exact', 2, [], [], [], [], struct('Loss', loss));
+            testCase.verifyNumElements(conditions, 7);
+            testCase.verifyEmpty(conditions(1).Loss);
+            testCase.verifyEqual({conditions(2:end).Regressor}, {'linear', 'linear', 'linear', 'pls', 'pls', 'pls'});
+            testCase.verifyEqual(arrayfun(@(c) c.Loss.Quantile, conditions(2:end)), [levels, levels]);
+            files = arrayfun(@(c) default_model_filename('regression', 'Y1', c), conditions(2:end), 'UniformOutput', false);
+            testCase.verifyNumElements(unique(files), 6);
+            testCase.verifyEqual(files{1}, 'GenericRegression_Model_Y1_linear_tau_0p9.mat');
+        end
     end
     methods (Test, TestTags = {'Pro'})
         function categoricalWorksForEveryMethod(testCase)

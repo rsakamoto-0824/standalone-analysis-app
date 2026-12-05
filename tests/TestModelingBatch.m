@@ -19,6 +19,20 @@ classdef TestModelingBatch < matlab.unittest.TestCase
             for k=1:4, testCase.verifyEqual(records{k}.Status,'成功',records{k}.Note); testCase.verifyEqual(records{k}.Metrics.Value(2),0,'AbsTol',1e-10); end
             testCase.verifyEqual(records{1}.Scope,'3分割交差検証');
         end
+        function quantileCandidatesShareValidationAssignments(testCase)
+            [x,y,names,targets,~,options,services] = fixture();
+            levels = [0.1, 0.5, 0.9];
+            loss = struct('Type', 'quantile', 'Quantile', levels);
+            conditions = modeling_conditions({}, {'linear'}, 'exact', 2, [], [], [], [], struct('Loss', loss));
+            options.Folds = 3; options.ComputeShap = false;
+            records = evaluate_modeling_batch(x,y,names,targets,conditions,options,services);
+            testCase.verifyNumElements(records, 6);
+            for index = 1:numel(records)
+                testCase.verifyEqual(records{index}.Status, '成功');
+                testCase.verifyEqual(records{index}.FoldId, records{1}.FoldId);
+            end
+            testCase.verifyEqual(cellfun(@(r) r.Condition.Loss.Quantile, records), [levels, levels].');
+        end
         function singleConditionCanUseCrossValidation(testCase)
             % 条件が1つでも、分割数を指定すれば学習に使っていない行で評価する。
             [x,y,names,targets,c,o,s]=fixture(); o.Folds=3;

@@ -5,12 +5,13 @@ classdef DataSourceControl < handle
     properties (SetAccess = private)
         Grid
         OpenButton
+        ReuseButton
         FileLabel
         Sheet
         HeaderRow
         Data = []
         Path = ''
-        % ODBC の結果を受け取ったときの名前（「ODBC: データソース名」）。ファイルを開いたときは空。
+        % ファイルを経由せず受け取ったときの名前。ファイルを開いたときは空。
         SourceName = ''
         OdbcButton = []
         QueryWindow = []
@@ -36,30 +37,29 @@ classdef DataSourceControl < handle
             control.Owner = owner; control.Reader = reader;
             % ODBC のボタンは、Pro 版で、普通の Excel / CSV の読み取り（read_input_data）を使う画面だけに出す（炉内補間は除く）。
             with_odbc = strcmp(owner.App.Edition, 'pro') && isequal(func2str(reader), 'read_input_data');
-            widths = {150, '1x', 90, 70}; shift = 0;
-            if with_odbc, widths = {150, 130, '1x', 90, 70}; shift = 1; end
-            control.Grid = uigridlayout(parent, [2, numel(widths)]);
-            control.Grid.RowHeight = {30, 30}; control.Grid.ColumnWidth = widths;
+            control.Grid = uigridlayout(parent, [2, 1]);
+            control.Grid.RowHeight = {28, 28}; control.Grid.RowSpacing = 4;
             control.Grid.Padding = [0, 0, 0, 0];
-            control.OpenButton = uibutton(control.Grid, 'Text', button_text, 'ButtonPushedFcn', @(~, ~) control.choose());
+            buttons = uigridlayout(control.Grid, [1, 3 + with_odbc]); buttons.Padding = [0, 0, 0, 0];
+            buttons.ColumnSpacing = 4; buttons.ColumnWidth = {150, 116, '1x'};
+            if with_odbc, buttons.ColumnWidth = {150, 102, 116, '1x'}; end
+            control.OpenButton = uibutton(buttons, 'Text', button_text, 'ButtonPushedFcn', @(~, ~) control.choose());
             if with_odbc
-                control.OdbcButton = uibutton(control.Grid, 'Text', 'ODBC（SQL）…', 'ButtonPushedFcn', @(~, ~) control.openQuery(), ...
+                control.OdbcButton = uibutton(buttons, 'Text', 'ODBC（SQL）…', 'ButtonPushedFcn', @(~, ~) control.openQuery(), ...
                     'Tooltip', 'SQL を書いてデータベース（ODBC）から受け取ります（Pro版）。接続情報は「設定」で入れます。');
             end
-            control.FileLabel = uilabel(control.Grid, 'Text', control.NO_FILE_TEXT);
-            control.FileLabel.Layout.Column = [2 + shift, 4 + shift];
-            label = uilabel(control.Grid, 'Text', 'シート', 'HorizontalAlignment', 'right');
-            label.Layout.Row = 2; label.Layout.Column = 1;
-            control.Sheet = uidropdown(control.Grid, 'Items', {'(ファイル未選択)'}, 'Enable', 'off', ...
+            control.ReuseButton = uibutton(buttons, 'Text', 'アプリ内のデータ…', 'ButtonPushedFcn', @(~, ~) control.chooseReuse(), ...
+                'Tooltip', '別の機能で開いたデータや結果の表を、ファイルに保存せず使います。');
+            details = uigridlayout(control.Grid, [1, 5]); details.Padding = [0, 0, 0, 0];
+            details.ColumnSpacing = 4; details.ColumnWidth = {38, 86, 73, 54, '1x'};
+            uilabel(details, 'Text', 'シート', 'HorizontalAlignment', 'right');
+            control.Sheet = uidropdown(details, 'Items', {'(ファイル未選択)'}, 'Enable', 'off', ...
                 'ValueChangedFcn', @(~, ~) control.reload());
-            control.Sheet.Layout.Row = 2; control.Sheet.Layout.Column = 2;
-            if shift > 0, control.Sheet.Layout.Column = [2, 2 + shift]; end  % 列の範囲は増える配列でないと設定できない
-            label = uilabel(control.Grid, 'Text', 'ヘッダー行', 'HorizontalAlignment', 'right');
-            label.Layout.Row = 2; label.Layout.Column = 3 + shift;
-            control.HeaderRow = uieditfield(control.Grid, 'numeric', 'Value', 1, 'Limits', [1, 1e6], ...
+            uilabel(details, 'Text', 'ヘッダー行', 'HorizontalAlignment', 'right');
+            control.HeaderRow = uieditfield(details, 'numeric', 'Value', 1, 'Limits', [1, 1e6], ...
                 'RoundFractionalValues', 'on', 'Enable', 'off', 'ValueChangedFcn', @(~, ~) control.reload(), ...
                 'Tooltip', '列名が書かれている行の番号です。');
-            control.HeaderRow.Layout.Row = 2; control.HeaderRow.Layout.Column = 4 + shift;
+            control.FileLabel = uilabel(details, 'Text', control.NO_FILE_TEXT, 'Interpreter', 'none');
         end
         function choose(control)
             path = control.Owner.App.chooseOpenFile(control.FILE_FILTER, '入力ファイルを選択');
@@ -112,11 +112,27 @@ classdef DataSourceControl < handle
             end
         end
         function acceptQuery(control, data)
-            % SQL の結果をデータとして受け取る。シート・ヘッダー行はないため、選べないようにする。
-            control.Updating = true; restore = onCleanup(@() control.finishUpdate());
-            set(control.Sheet, 'Items', {'(ODBC)'}, 'Value', '(ODBC)', 'Enable', 'off'); control.HeaderRow.Enable = 'off';
-            clear restore;
-            control.Path = ''; control.SourceName = data.FileName; control.accept(data);
+            control.acceptInMemory(data, data.FileName, '(ODBC)');
+        end
+        function chooseReuse(control)
+            try
+                entries = control.Owner.App.reusableTables(control.Owner);
+                if isempty(entries)
+                    control.Owner.App.alert('別の機能でデータを開くか、出力できる結果の表を作成してください。', 'アプリ内のデータ', 'info');
+                    return;
+                end
+                [index, selected] = listdlg('ListString', {entries.Label}, 'SelectionMode', 'single', ...
+                    'Name', 'アプリ内のデータ', 'PromptString', 'この機能の入力に使う表を選んでください。', 'ListSize', [560, 280]);
+                if selected, control.reuse(entries(index)); end
+            catch err
+                control.Owner.showError(err);
+            end
+        end
+        function reuse(control, entry)
+            % 画面で選んだ他機能の表を受け取る。入力元の表は書き換えない。
+            data = entry.Data;
+            if istable(data), data = result_table_to_input(data, entry.Name); end
+            control.acceptInMemory(data, entry.Name, '(アプリ内)');
         end
         function clear(control)
             control.Data = []; control.Path = ''; control.SourceName = ''; control.FileLabel.Text = control.NO_FILE_TEXT;
@@ -133,16 +149,28 @@ classdef DataSourceControl < handle
         function finishUpdate(control)
             control.Updating = false;
         end
+        function acceptInMemory(control, data, name, kind)
+            control.Updating = true; restore = onCleanup(@() control.finishUpdate());
+            set(control.Sheet, 'Items', {kind}, 'Value', kind, 'Enable', 'off');
+            control.HeaderRow.Enable = 'off';
+            clear restore;
+            control.Path = ''; control.SourceName = name;
+            control.accept(data);
+        end
         function data = read(control, path, sheet, header_row)
             if strcmp(sheet, '(CSV)'), sheet = 1; end
             data = control.Reader(path, sheet, header_row);
         end
         function accept(control, data)
             control.Data = data;
-            control.FileLabel.Text = sprintf('%s（%d行 × %d列）', control.fileName(), size(data.Cells, 1), numel(data.Headers));
-            control.FileLabel.Tooltip = control.Path;
+            label = sprintf('%s（%d行 × %d列）', control.fileName(), size(data.Cells, 1), numel(data.Headers));
+            odbc_note = odbc_result_summary(data);
+            if ~isempty(odbc_note), label = [odbc_note ' / ' label]; end
+            control.FileLabel.Text = label;
+            control.FileLabel.Tooltip = strtrim(sprintf('%s\n%s', label, control.Path));
             if ~isempty(control.PreviewTable), control.showPreview(); end
             if ~isempty(control.LoadedFcn), control.LoadedFcn(data); end
+            if ~isempty(odbc_note), control.Owner.message(odbc_note); end
         end
         function showPreview(control)
             cells = control.Data.Cells(1:min(control.PREVIEW_ROWS, size(control.Data.Cells, 1)), :);

@@ -1,9 +1,7 @@
 classdef DataExplorer < handle
     % 読み込んだデータの傾向をグラフで確認する部品（モデルを作る画面の「① データを開く」の中）。
-    % 通常版：単変量の傾向（横軸＝レコードまたは任意の列、縦軸＝任意の列、色＝任意の列。文字の列＝質的変数にも対応）。
-    %         グラフの種類・列・群の分け方・群の数の欄は出さない（Kind・Columns・ClusterMethod・ClusterCount は空）。
-    % Pro 版：上に加えて、ヒストグラム、相関マトリックス、分散分析（ANOVA）、Parallel Coordinates、
-    %         Parallel Sets、Sankey Diagram、Alluvial Diagram、主成分分析（PCA）、クラスタリング。
+    % 通常版：単変量の傾向、Parallel Coordinates、Parallel Sets、Sankey Diagram、Alluvial Diagram。
+    % Pro 版：上に加えて、ヒストグラム、相関マトリックス、分散分析（ANOVA）、主成分分析（PCA）、クラスタリング。
     % 学習に使うデータや列の選択は変えない（見るだけ）。
     % グラフの種類は複数選んで一括で描ける。描いたグラフと表は、描くたびに番号（1. 2. …）を付けて追加し、
     % 種類を変えて描き直しても前の結果は消さない（「結果を消す」で消す）。
@@ -34,8 +32,7 @@ classdef DataExplorer < handle
         KIND_NAMES = {'単変量の傾向（散布図）', 'ヒストグラム', '相関マトリックス', '分散分析（ANOVA）', ...
             'Parallel Coordinates', 'Parallel Sets', 'Sankey Diagram', 'Alluvial Diagram', '主成分分析（PCA）', 'クラスタリング'}
         KIND_CODES = {'trend', 'histogram', 'correlation', 'anova', 'parallel', 'sets', 'sankey', 'alluvial', 'pca', 'cluster'}
-        % 通常版で選べるグラフ：単変量の傾向と、経路ごとの可視化（Parallel Sets・Sankey Diagram・Alluvial Diagram）。2026-12-03 から。
-        STANDARD_KINDS = {'trend', 'sets', 'sankey', 'alluvial'}
+        STANDARD_KINDS = {'trend', 'parallel', 'sets', 'sankey', 'alluvial'}
         COLOR_MODE_NAMES = {'自動（文字の列・種類が10以下の数値はグループ）', '量的（連続した色）', '質的（グループごとの色）'}
         COLOR_MODE_CODES = {'auto', 'numeric', 'category'}
         CLUSTER_METHOD_NAMES = {'k-means 法', 'Ward 法（階層型）'}
@@ -68,10 +65,10 @@ classdef DataExplorer < handle
             explorer.Owner = owner; explorer.IsPro = is_pro;
             grid = uigridlayout(parent, [1, 2]); grid.ColumnWidth = {explorer.LEFT_WIDTH, '1x'}; grid.Padding = [4, 4, 4, 4];
             % 入りきらないときは左の列ごと上下にスクロールする（ボタンや説明が切れないように）。
-            % 通常版のグラフは単変量の傾向と経路ごとの可視化（4種類）のため、群の分け方・群の数の欄は作らない。
+            % クラスタリングは Pro 版のため、群の分け方・群の数の欄は通常版には作らない。
             % 最後の '1x' の行は空き。欄が少なく画面に収まるとき（通常版）、固定の高さの行が引き伸ばされて間が広がらないように、余りをここで受ける。
             row_heights = {22, 104, 30, 30, 30, 30, 22, 110, 30, 30, 84, 38, '1x'};
-            if ~is_pro, row_heights = {22, 84, 30, 30, 30, 30, 22, 110, 84, 38, '1x'}; end
+            if ~is_pro, row_heights = {22, 104, 30, 30, 30, 30, 22, 110, 84, 38, '1x'}; end
             left = uigridlayout(grid, [numel(row_heights), 2], 'Scrollable', 'on'); left.Padding = [0, 0, 6, 0]; left.ColumnWidth = {80, '1x'};
             left.RowHeight = row_heights;
             codes = explorer.KIND_CODES; if ~is_pro, codes = explorer.STANDARD_KINDS; end
@@ -139,7 +136,7 @@ classdef DataExplorer < handle
         end
         function configure(explorer, settings)
             % テストや他の画面から、選択をまとめて設定する入口（フィールド名は Kind・X・Y・Color・ColorMode・Columns・ClusterMethod・ClusterCount）。
-            % 通常版には群の欄（ClusterMethod・ClusterCount）がなく、グラフは単変量の傾向と経路ごとの可視化だけ。
+            % 通常版では STANDARD_KINDS のグラフを選べる。
             names = fieldnames(settings);
             for index = 1:numel(names)
                 value = settings.(names{index});
@@ -147,7 +144,8 @@ classdef DataExplorer < handle
                     error('DataExplorer:proOnly', '通常版には「%s」の欄がありません。', names{index});
                 end
                 if ~explorer.IsPro && strcmp(names{index}, 'Kind') && ~all(ismember(cellstr(string(value)), explorer.STANDARD_KINDS))
-                    error('DataExplorer:proOnly', '通常版で選べるグラフは、単変量の傾向・Parallel Sets・Sankey Diagram・Alluvial Diagram です。');
+                    standard_names = explorer.KIND_NAMES(ismember(explorer.KIND_CODES, explorer.STANDARD_KINDS));
+                    error('DataExplorer:proOnly', '通常版で選べるグラフは、%s です。', strjoin(standard_names, '・'));
                 end
                 switch names{index}
                     case 'Kind', explorer.Kind.Value = cellstr(string(value)); explorer.kindChanged();
@@ -242,7 +240,7 @@ classdef DataExplorer < handle
             tab = explorer.Result.addChartTab(explorer.numbered(name));
         end
         function setTable(explorer, name, data)
-            explorer.Result.setTable(explorer.numbered(name), data);
+            explorer.Result.setTable(explorer.numbered(name), data, explorer.Data);
         end
         function registerCharts(explorer, charts, names)
             explorer.Result.registerCharts(charts, cellfun(@(name) explorer.numbered(name), names, 'UniformOutput', false));

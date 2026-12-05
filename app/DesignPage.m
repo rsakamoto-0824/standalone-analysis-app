@@ -51,12 +51,13 @@ classdef DesignPage < AppPage
             dialog = [];
             try
                 choice = find(strcmp(page.METHODS, page.Method.Value), 1); factors = page.Factors.Value;
-                existing = zeros(0, factors);
+                existing = zeros(0, factors); source = [];
                 if page.AUGMENTED(choice)
                     if ~page.IsPro, error('doe:proOnly', '既存の計画に点を追加する拡張計画は Pro 版だけで使えます。'); end
-                    if isempty(page.Source.Data), error('doe:noExisting', '「② 既存の計画」で、既存の実験点のファイルを開いてください。'); end
+                    source = page.Source.Data;
+                    if isempty(source), error('doe:noExisting', '「② 既存の計画」で、既存の実験点のファイルを開いてください。'); end
                     page.Mapper.requireComplete(); mapping = page.Mapper.mapping();
-                    existing = assign_required_columns(page.Source.Data, mapping(:, 2), mapping(:, 3));
+                    existing = assign_required_columns(source, mapping(:, 2), mapping(:, 3));
                 end
                 settings = page.settings(); model = page.DesignModel.Value;
                 dialog = page.App.startProgress('実験計画作成', '計画を探索しています。', true);
@@ -65,7 +66,7 @@ classdef DesignPage < AppPage
                     model, str2double(page.Levels.Value), existing, reporter);
                 report = design_diagnostics(design, model); metrics = design_metrics(design, model);
                 AnalysisController.closeProgress(dialog);
-                page.showDesign(design, details, report, metrics);
+                page.showDesign(design, details, report, metrics, source);
             catch err
                 AnalysisController.closeProgress(dialog); page.showError(err);
             end
@@ -124,8 +125,8 @@ classdef DesignPage < AppPage
         function clearExisting(page)
             page.Source.clear(); page.refreshRoles(); page.message('既存の計画を解除しました。');
         end
-        function showDesign(page, design, details, report, metrics)
-            panel = page.Result; panel.clear();
+        function showDesign(page, design, details, report, metrics, source)
+            panel = page.Result; panel.clear(); panel.setSource(source);
             output = array2table(design, 'VariableNames', cellstr("F" + string(1:size(design, 2))));
             kind = repmat("追加", size(design, 1), 1); kind(1:details.FixedRows) = "既存";
             output = addvars(output, (1:size(design, 1))', kind, 'Before', 1, 'NewVariableNames', {'Run', 'Type'});

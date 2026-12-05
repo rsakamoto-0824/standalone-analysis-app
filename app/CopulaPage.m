@@ -86,11 +86,13 @@ classdef CopulaPage < AppPage
                 % 当てはめと生成は1回ずつの計算のため、その間（切り替わり）で止められるようにする。
                 reporter = AnalysisController.progressReporter(dialog, 'コピュラによる乱数生成を中止しました。今回の結果は表示していません。以前の結果は残っています。');
                 reporter(0, 2, 'コピュラを当てはめています');
+                source = [];
                 if strcmp(page.Mode.Value, 'data')
+                    source = page.Source.Data;
                     names = cellstr(string(page.Columns.Value)); names = names(:)';
-                    if isempty(page.Source.Data), error('copula:noData', '①でデータを開いてください。'); end
+                    if isempty(source), error('copula:noData', '①でデータを開いてください。'); end
                     if numel(names) < 2 || numel(names) > page.MAX_COLUMNS, error('copula:columns', '①で数値の列を2〜%d列選んでください（現在 %d列）。', page.MAX_COLUMNS, numel(names)); end
-                    values = extract_numeric_columns(page.Source.Data, names);
+                    values = extract_numeric_columns(source, names);
                     model = copula_fit_data(values, names, page.Family.Value, page.Marginal.Value);
                 else
                     [names, marginals, dependence] = page.specification();
@@ -100,7 +102,7 @@ classdef CopulaPage < AppPage
                 samples = copula_generate(model, page.SampleCount.Value, page.Seed.Value);
                 reporter(2, 2, '結果を表示しています');
                 AnalysisController.closeProgress(dialog);
-                page.Model = model; page.Samples = samples; page.showResult(model, samples);
+                page.Model = model; page.Samples = samples; page.showResult(model, samples, source);
             catch err
                 AnalysisController.closeProgress(dialog); page.showError(err);
             end
@@ -225,8 +227,9 @@ classdef CopulaPage < AppPage
                 page.setState(page.Plan, sprintf('指定した %d 変数の分布と順位相関で、乱数を %d 行作ります。', size(page.Variables.Data, 1), page.SampleCount.Value), true);
             end
         end
-        function showResult(page, model, samples)
-            panel = page.Result; panel.clear(); report = copula_compare(model, samples); names = model.Names;
+        function showResult(page, model, samples, source)
+            panel = page.Result; panel.clear(); panel.setSource(source);
+            report = copula_compare(model, samples); names = model.Names;
             panel.setTable(page.TABLE_SAMPLES, array2table(samples, 'VariableNames', names));
             panel.setTable(page.TABLE_DEPENDENCE, report.Dependence); panel.setTable(page.TABLE_SUMMARY, report.Summary);
             panel.setTable(page.TABLE_PARAMETERS, page.parameterTable(model));

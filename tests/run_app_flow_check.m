@@ -392,7 +392,7 @@ if ~all(results.Passed), error('run_app_flow_check:failed', '失敗した確認�
         assert(logical(page.CatBoostOrder.Enable) && ~logical(page.QuantileLevel.Enable), 'CatBoost の並べ替え列か分位点 τ の有効・無効が違います。');
         page.LossChoice.Value = page.LOSS_QUANTILE; page.LossChoice.ValueChangedFcn([], []);
         assert(logical(page.QuantileLevel.Enable), '損失関数を分位点にしても τ を入力できません。');
-        page.QuantileLevel.Value = 0.8; page.CatBoostOrder.Value = 'SIN_TH'; page.CatBoostOrder.ValueChangedFcn([], []);
+        page.QuantileLevel.Value = '0.8'; page.CatBoostOrder.Value = 'SIN_TH'; page.CatBoostOrder.ValueChangedFcn([], []);
         before = numel(page.Records); page.runModeling(); added = page.Records(before + 1:end);
         labels = cellfun(@(record) modeling_condition_label(record.Condition), added, 'UniformOutput', false);
         assert(numel(added) == 2 && all(contains(labels, '分位点τ=0.8')) && all(cellfun(@(record) strcmp(record.Status, '成功'), added)), ...
@@ -439,16 +439,18 @@ if ~all(results.Passed), error('run_app_flow_check:failed', '失敗した確認�
         first_block = sum(floor((0:n - 3) * 4 / (n - 2)) == 0);  % 58行を4区間に分けたときの最初の区間の行数
         assert(strcmp(record.Status, '成功') && contains(record.Scope, '時系列') && sum(isnan(record.Prediction)) == first_block && ...
             isfinite(record.Metrics.Value(2)), '時系列の交差検証の結果が違います（予測なし %d 行）。', sum(isnan(record.Prediction)));
-        % 分位点の重ね描き：τ = 0.1 と 0.9 の重回帰を学習し、片方を選ぶと2本を重ねた図と要約の表が出る。
+        % 一度の学習で複数の分位点が増え、同じ実行のモデルを重ねて表示する。
         page.SplitMode.Value = page.SPLIT_RANDOM; page.UseCrossValidation.Value = false; page.SplitMode.ValueChangedFcn([], []);
         page.LossChoice.Value = page.LOSS_QUANTILE; page.LossChoice.ValueChangedFcn([], []);
-        for tau = [0.1, 0.9]
-            page.QuantileLevel.Value = tau; page.runModeling();
-        end
+        before = numel(page.Records); page.QuantileLevel.Value = '0.1, 0.5, 0.9'; page.runModeling();
+        added = page.Records(before + 1:end);
+        assert(numel(added) == 3 && all(cellfun(@(item) item.Run == added{1}.Run, added)) && ...
+            isequal(cellfun(@(item) item.Condition.Loss.Quantile, added), [0.1, 0.5, 0.9]), ...
+            '指定した分位点を同時に学習できません。');
         page.selectRow(find(cellfun(@(item) item.Id, page.Records) == page.Records{end}.Id, 1));
         assert(all(ismember({page.CHART_QUANTILE_SORTED, page.CHART_QUANTILE_ROWS}, page.Result.ChartNames)), '分位点の重ね描きの図がありません。');
         band = page.Result.tableData(page.TABLE_QUANTILE);
-        assert(height(band) == 3 && band.("実測が範囲に入る割合")(3) > 0.6, '分位点の重ね描きの要約が違います。');
+        assert(height(band) == 4 && band.("実測が範囲に入る割合")(4) > 0.6, '分位点の重ね描きの要約が違います。');
         % SHAP の2次の交互作用（Pro 版）：選んだモデルで計算し、図と組ごとの表（3組）が出る。
         page.computeShapInteractionForSelected();
         pairs = page.Result.tableData(page.TABLE_SHAP_INTERACTION);
@@ -701,15 +703,17 @@ if ~all(results.Passed), error('run_app_flow_check:failed', '失敗した確認�
         assert(~any(ismember(standard_generic.Kernels.Items, {'additive', 'additive2'})) && isempty(standard_generic.Qualitative), '通常版に加法カーネルか質的変数の欄があります。');
         % 通常版は ODBC（SQL）のボタンと設定の欄がない。
         assert(isempty(standard_generic.Source.OdbcButton) && ~isfield(standard.page('settings').Fields, 'OdbcDsn'), '通常版に ODBC の欄があります。');
-        % 通常版のグラフは、単変量の傾向と経路ごとの可視化（Parallel Sets・Sankey・Alluvial）の4種類。群の分け方・群の数の欄はない。
+        % 通常版のグラフは、単変量の傾向、Parallel Coordinates、経路ごとの可視化3種類。クラスタリングの欄はない。
         standard_apc = standard.page('apc'); explorer = standard_apc.Explorer;
-        assert(isequal(explorer.Kind.ItemsData, {'trend', 'sets', 'sankey', 'alluvial'}) && ~isempty(explorer.Columns) && ...
+        assert(isequal(explorer.Kind.ItemsData, {'trend', 'parallel', 'sets', 'sankey', 'alluvial'}) && ~isempty(explorer.Columns) && ...
             isempty(explorer.ClusterMethod) && isempty(explorer.ClusterCount), '通常版のグラフの種類か欄が違います。');
         labels = {findobj(explorer.XAxis.Parent, 'Type', 'uilabel').Text};
         assert(~any(contains(labels, {'群の'})), '通常版のグラフに群の欄があります。');
         standard_apc.openSample();
         explorer.configure(struct('Kind', 'trend', 'X', explorer.RECORD, 'Y', 'CD_X', 'Color', 'Lot')); explorer.draw();
         assert(any(strcmp(explorer.chartNames(), 'CD_X の傾向')), '通常版で単変量の傾向を描けません。');
+        explorer.configure(struct('Kind', 'parallel', 'Columns', {{'SIN_TH', 'CD_X'}}, 'Color', 'Lot')); explorer.draw();
+        assert(any(strcmp(explorer.chartNames(), 'Parallel Coordinates')), '通常版で平行座標プロットを描けません。');
         explorer.configure(struct('Kind', {{'sets', 'sankey', 'alluvial'}}, 'Columns', {{'Lot', 'SIN_TH', 'CD_X'}}, 'Color', explorer.NO_COLOR)); explorer.draw();
         assert(all(ismember({'Parallel Sets', 'Sankey Diagram', 'Alluvial Diagram'}, explorer.chartNames())), '通常版で経路ごとの可視化を描けません。');
         try

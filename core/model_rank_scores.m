@@ -25,6 +25,6 @@ end
 function [loss, tau] = lossOf(condition)
 loss = "平均"; tau = NaN;
 if isfield(condition, 'Loss') && ~isempty(condition.Loss) && strcmp(condition.Loss.Type, 'quantile')
-    tau = condition.Loss.Quantile; loss = "分位点τ=" + string(tau);
+    tau = condition.Loss.Quantile; loss = "分位点τ=" + quantile_level_text(tau);
 end
 end

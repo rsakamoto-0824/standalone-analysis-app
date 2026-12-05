@@ -14,6 +14,7 @@ classdef ResultPanel < handle
         Owner
         Tables
         EmptyHeadline
+        InputSource = []
     end
     properties (Constant)
         CHART_TAB_TITLE = 'グラフ'
@@ -41,8 +42,14 @@ classdef ResultPanel < handle
         function setHeadline(panel, text)
             panel.Headline.Text = text;
         end
-        function view = setTable(panel, title, data)
+        function setSource(panel, source)
+            % 読込済みの表が変わっても、結果を計算したときの取得情報を使う。
+            panel.InputSource = struct('Odbc', odbc_result_metadata(source));
+        end
+        function view = setTable(panel, title, data, source)
             % 同じ題名のタブがあれば内容だけ差し替える。
+            if nargin < 4, source = panel.InputSource; end
+            data = panel.withSourceMetadata(data, source);
             if isKey(panel.Tables, title) && isvalid(panel.Tables(title))
                 view = panel.Tables(title);
             else
@@ -85,6 +92,7 @@ classdef ResultPanel < handle
             titles = keys(panel.Tables);
             for index = 1:numel(titles), panel.removeTable(titles{index}); end
             panel.Headline.Text = panel.EmptyHeadline;
+            panel.InputSource = [];
         end
         function showCharts(panel)
             panel.Tabs.SelectedTab = panel.ChartTab;
@@ -96,19 +104,22 @@ classdef ResultPanel < handle
         end
         function [data, name] = currentTable(panel)
             % 表示中のタブにある表。Swing Curve近似の表は、グラフタブ内から取得する。
-            data = table(); name = panel.Tabs.SelectedTab.Title;
-            if isequal(panel.Tabs.SelectedTab, panel.ChartTab)
-                chart_tab = panel.ChartTabs.SelectedTab;
-                if ~isempty(chart_tab) && isa(chart_tab.UserData, 'handle') && ismethod(chart_tab.UserData, 'currentTable')
-                    data = chart_tab.UserData.currentTable(); name = chart_tab.Title;
-                end
-                return;
+            tab = panel.Tabs.SelectedTab;
+            if isequal(tab, panel.ChartTab) && ~isempty(panel.ChartTabs.SelectedTab)
+                tab = panel.ChartTabs.SelectedTab;
             end
-            view = findobj(panel.Tabs.SelectedTab, 'Type', 'uitable');
-            if isempty(view), return; end
-            data = view(1).Data;
-            if ~istable(data) && ~isempty(data)
-                data = cell2table(data, 'VariableNames', matlab.lang.makeUniqueStrings(matlab.lang.makeValidName(cellstr(view(1).ColumnName))));
+            data = panel.dataInTab(tab); name = tab.Title;
+        end
+        function entries = reusableTables(panel, page_title)
+            entries = struct('Label', {}, 'Name', {}, 'Data', {});
+            tabs = panel.Tabs.Children;
+            tabs(tabs == panel.ChartTab) = [];
+            tabs = [tabs(:); panel.ChartTabs.Children(:)];
+            for tab = tabs.'
+                data = panel.dataInTab(tab);
+                if ~isempty(data)
+                    entries(end + 1) = reusable_table_entry(page_title, tab.Title, data); %#ok<AGROW>
+                end
             end
         end
         function exportTable(panel)
@@ -166,6 +177,31 @@ classdef ResultPanel < handle
         end
     end
     methods (Access = private)
+        function data = dataInTab(panel, tab)
+            data = table();
+            if isequal(tab, panel.ChartTab), return; end
+            if isequal(tab.Parent, panel.ChartTabs)
+                if isa(tab.UserData, 'handle') && ismethod(tab.UserData, 'currentTable')
+                    data = panel.withSourceMetadata(tab.UserData.currentTable(), panel.InputSource);
+                end
+                return;
+            end
+            view = findobj(tab, 'Type', 'uitable');
+            if isempty(view), return; end
+            data = view(1).Data;
+            if ~istable(data) && ~isempty(data)
+                data = cell2table(data, 'VariableNames', matlab.lang.makeUniqueStrings(matlab.lang.makeValidName(cellstr(view(1).ColumnName))));
+            end
+        end
+        function data = withSourceMetadata(~, data, source)
+            if ~istable(data), return; end
+            odbc = odbc_result_metadata(source);
+            if isempty(odbc), return; end
+            metadata = data.Properties.UserData;
+            if ~isstruct(metadata), metadata = struct(); end
+            metadata.Odbc = odbc;
+            data.Properties.UserData = metadata;
+        end
         function dropInvalidCharts(panel)
             valid = cellfun(@(chart) isgraphics(chart), panel.Charts);
             panel.Charts = panel.Charts(valid); panel.ChartNames = panel.ChartNames(valid);

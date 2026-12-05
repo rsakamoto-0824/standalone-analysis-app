@@ -22,20 +22,30 @@ classdef ColumnMapper < handle
             mapper.Grid.Padding = [4, 4, 4, 4]; mapper.Grid.RowSpacing = 4;
             mapper.showPlaceholder('モデルと入力ファイルを選ぶと、ここに割当欄を表示します。');
         end
-        function setRoles(mapper, roles, headers, placeholder)
+        function setRoles(mapper, roles, headers, placeholder, options)
             % 同じ変数名の以前の選択は、列が残っていれば引き継ぐ。
-            if nargin < 4, placeholder = 'モデルと入力ファイルを選ぶと、ここに割当欄を表示します。'; end
+            arguments
+                mapper
+                roles
+                headers
+                placeholder = 'モデルと入力ファイルを選ぶと、ここに割当欄を表示します。'
+                options.KeepSelections (1, 1) logical = true
+                options.ShowWithoutData (1, 1) logical = false
+            end
             roles = cellstr(string(roles(:)')); headers = cellstr(string(headers(:)'));
             previous = containers.Map('KeyType', 'char', 'ValueType', 'char');
-            for index = 1:numel(mapper.Roles)
-                previous(mapper.Roles{index}) = mapper.Dropdowns{index}.Value;
+            if options.KeepSelections
+                for index = 1:numel(mapper.Roles)
+                    previous(mapper.Roles{index}) = mapper.Dropdowns{index}.Value;
+                end
             end
             delete(mapper.Grid.Children); mapper.Dropdowns = {}; mapper.Roles = roles; mapper.Headers = headers;
-            if isempty(roles) || isempty(headers)
+            if isempty(roles) || (isempty(headers) && ~options.ShowWithoutData)
                 mapper.Roles = {}; mapper.showPlaceholder(placeholder); return;
             end
             mapper.Grid.RowHeight = repmat({mapper.ROW_HEIGHT}, 1, numel(roles));
             items = [{mapper.NONE}, headers];
+            enabled = matlab.lang.OnOffSwitchState(~isempty(headers));
             for index = 1:numel(roles)
                 label = uilabel(mapper.Grid, 'Text', sprintf('%d. %s', index, roles{index}), 'Interpreter', 'none', 'Tooltip', roles{index});
                 label.Layout.Row = index; label.Layout.Column = 1;
@@ -45,7 +55,8 @@ classdef ColumnMapper < handle
                 elseif any(strcmp(headers, roles{index}))
                     selected = roles{index};
                 end
-                field = uidropdown(mapper.Grid, 'Items', items, 'Value', selected, 'ValueChangedFcn', @(~, ~) mapper.changed());
+                field = uidropdown(mapper.Grid, 'Items', items, 'Value', selected, 'Enable', enabled, ...
+                    'ValueChangedFcn', @(~, ~) mapper.changed());
                 field.Layout.Row = index; field.Layout.Column = 2;
                 mapper.Dropdowns{index} = field;
             end

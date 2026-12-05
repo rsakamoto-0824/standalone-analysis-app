@@ -88,12 +88,13 @@ classdef CausalPage < AppPage
             dialog = [];
             try
                 require_pro_feature('因果探索');
-                if isempty(page.Source.Data), error('causal:noData', '①でデータを開いてください。'); end
+                source = page.Source.Data;
+                if isempty(source), error('causal:noData', '①でデータを開いてください。'); end
                 names = cellstr(string(page.Columns.Value)); names = names(:)';
                 if numel(names) < 2 || numel(names) > page.MAX_COLUMNS
                     error('causal:columns', '②で数値の列を2〜%d列選んでください（現在 %d列）。', page.MAX_COLUMNS, numel(names));
                 end
-                values = extract_numeric_columns(page.Source.Data, names);
+                values = extract_numeric_columns(source, names);
                 dialog = page.App.startProgress('因果探索', '列どうしの関係を調べています。', true);
                 % 選んでいない列を含む指定は使わない（列の選び直しで消さずに残しておく）。
                 used = all(ismember(page.Knowledge(:, [1, 3]), names), 2); rules = page.Knowledge(used, :);
@@ -102,7 +103,7 @@ classdef CausalPage < AppPage
                     'Progress', AnalysisController.progressReporter(dialog, '因果探索を中止しました。今回の結果は表示していません。以前の結果は残っています。'));
                 report = causal_discovery(values, names, page.Method.Value, options);
                 AnalysisController.closeProgress(dialog);
-                page.Report = report; page.showReport(report, names, size(rules, 1));
+                page.Report = report; page.showReport(report, names, size(rules, 1), source);
                 if any(~used)
                     page.message(sprintf('②で選んでいない列を含む事前の知識 %d 件は使いませんでした。', sum(~used)));
                 end
@@ -195,8 +196,8 @@ classdef CausalPage < AppPage
             page.setState(page.Plan, sprintf('%d列・%d行で、%s を実行します%s。', count, size(page.Source.Data.Cells, 1), ...
                 page.METHOD_NAMES{strcmp(page.METHOD_CODES, page.Method.Value)}, knowledge), true);
         end
-        function showReport(page, report, names, knowledge_count)
-            panel = page.Result; panel.clear(); panel.setTable(page.TABLE_EDGES, report.Edges);
+        function showReport(page, report, names, knowledge_count, source)
+            panel = page.Result; panel.clear(); panel.setSource(source); panel.setTable(page.TABLE_EDGES, report.Edges);
             if ~isempty(report.Order)
                 panel.setTable(page.TABLE_ORDER, table((1:numel(report.Order))', string(names(report.Order))', 'VariableNames', {'順序', '列'}));
             end

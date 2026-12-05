@@ -160,7 +160,7 @@ if strcmp(edition, 'pro')
     generic.Steps.SelectedTab = generic.StepTabs.Conditions; snap('95-time-cv');
     generic.SplitMode.Value = generic.SPLIT_RANDOM; generic.UseCrossValidation.Value = false; generic.SplitMode.ValueChangedFcn([], []);
     generic.LossChoice.Value = generic.LOSS_QUANTILE; generic.LossChoice.ValueChangedFcn([], []);
-    for tau = [0.1, 0.5, 0.9], generic.QuantileLevel.Value = tau; generic.runModeling(); end
+    generic.QuantileLevel.Value = '0.1, 0.5, 0.9'; generic.runModeling();
     generic.selectRow(numel(generic.Records)); band_tabs = generic.Result.ChartTabs.Children;
     generic.Result.ChartTabs.SelectedTab = band_tabs(strcmp({band_tabs.Title}, generic.CHART_QUANTILE_SORTED)); snap('96-quantile-band');
     % SHAP の交互作用は、交互作用を表せる GPR（squaredexponential）で求める（Y1 は X2 × X3 の積を含む）。

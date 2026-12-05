@@ -16,6 +16,8 @@ classdef SqlQueryWindow < handle
         App
         AcceptFcn
         LastRun = 0
+        Running = false
+        SqlRevision = 0
     end
     properties (Constant)
         WINDOW_POSITION = [120, 120, 980, 660]
@@ -48,46 +50,85 @@ classdef SqlQueryWindow < handle
         end
         function setSql(window, text)
             % SQL を入れる（テストや手順書の撮影で使う）。入力欄にも写す。
-            window.Sql = char(string(text)); window.Editor.Data = struct('Sql', window.Sql, 'RunRequest', window.LastRun);
+            window.updateSql(text);
+            window.Editor.Data = struct('Sql', window.Sql, 'RunRequest', window.LastRun);
         end
         function run(window)
-            % SQL を実行し、結果を表で見せる。失敗したら理由を知らせる（接続文字列・パスワードは出さない）。
+            % 実行中に SQL が変わった場合は、古い問い合わせの結果を採用しない。
+            if window.Running, return; end
+            window.syncEditorSql();
+            sql = window.Sql;
+            revision = window.SqlRevision;
+            window.resetResult();
+            window.Running = true;
+            window.RunButton.Enable = 'off';
+            window.Status.Text = 'データベースに問い合わせています。';
+            restoreButton = onCleanup(@() SqlQueryWindow.finishRun(window));
             dialog = [];
             try
                 require_pro_feature('ODBC のクエリ');
-                if isempty(strtrim(window.Sql)), error('odbc:sql', 'SQL を入れてください。'); end
+                if isempty(strtrim(sql)), error('odbc:sql', 'SQL を入れてください。'); end
                 settings = window.App.Settings;
                 connection = odbc_connection_string(settings, window.App.OdbcPassword);
                 dialog = uiprogressdlg(window.Window, 'Title', 'SQL を実行', 'Message', 'データベースに問い合わせています。', 'Indeterminate', 'on');
                 drawnow;
-                result = window.App.Services.Query(connection, window.Sql, settings.OdbcMaxRows, settings.OdbcTimeout);
-                data = query_result_to_data(result.Headers, result.Cells, ['ODBC: ' window.sourceLabel()]);
-                window.closeDialog(dialog);
-                window.Result = data; window.UseButton.Enable = 'on';
+                if ~SqlQueryWindow.isCurrentRun(window, revision)
+                    SqlQueryWindow.closeDialog(dialog);
+                    return;
+                end
+                result = window.App.Services.Query(connection, sql, settings.OdbcMaxRows, settings.OdbcTimeout);
+                SqlQueryWindow.closeDialog(dialog);
+                if ~SqlQueryWindow.isCurrentRun(window, revision), return; end
+                truncated = isfield(result, 'Truncated') && result.Truncated;
+                data = query_result_to_data(result.Headers, result.Cells, ['ODBC: ' window.sourceLabel(settings)], ...
+                    settings.OdbcMaxRows, truncated);
                 window.showPreview(data);
-                note = ''; if isfield(result, 'Truncated') && result.Truncated, note = sprintf('（最大 %d 行で打ち切りました）', settings.OdbcMaxRows); end
+                window.Result = data;
+                window.UseButton.Enable = 'on';
+                note = '';
+                if truncated, note = sprintf('（最大 %d 行で打ち切りました）', settings.OdbcMaxRows); end
                 window.Status.Text = sprintf('%d 行 × %d 列を受け取りました%s。「このデータを使う」で画面のデータにします。', ...
                     size(data.Cells, 1), numel(data.Headers), note);
             catch err
-                window.closeDialog(dialog);
+                SqlQueryWindow.closeDialog(dialog);
+                if ~SqlQueryWindow.isCurrentRun(window, revision), return; end
+                window.resetResult();
                 window.Status.Text = ['エラー: ' err.message];
                 window.alert(err.message);
             end
         end
         function useData(window)
-            if isempty(window.Result), return; end
+            window.syncEditorSql();
+            if window.Running || isempty(window.Result), return; end
             window.AcceptFcn(window.Result); delete(window);
         end
     end
     methods (Access = private)
         function editorChanged(window)
             % 入力欄の SQL を受け取る。Ctrl+Enter（RunRequest が増えたとき）なら実行する。
-            data = window.Editor.Data;
+            data = window.syncEditorSql();
             if ~isstruct(data) || ~isfield(data, 'Sql'), return; end
-            window.Sql = char(string(data.Sql));
             if isfield(data, 'RunRequest') && double(data.RunRequest) > window.LastRun
                 window.LastRun = double(data.RunRequest); window.run();
             end
+        end
+        function data = syncEditorSql(window)
+            data = window.Editor.Data;
+            if isstruct(data) && isfield(data, 'Sql'), window.updateSql(data.Sql); end
+        end
+        function updateSql(window, text)
+            sql = char(string(text));
+            if strcmp(sql, window.Sql), return; end
+            window.Sql = sql;
+            window.SqlRevision = window.SqlRevision + 1;
+            window.resetResult();
+            window.Status.Text = 'SQL が変更されました。「実行」を押してください。';
+        end
+        function resetResult(window)
+            window.Result = [];
+            window.UseButton.Enable = 'off';
+            window.Preview.Data = cell(0, 0);
+            window.Preview.ColumnName = {};
         end
         function showPreview(window, data)
             cells = data.Cells(1:min(window.PREVIEW_ROWS, size(data.Cells, 1)), :);
@@ -96,15 +137,32 @@ classdef SqlQueryWindow < handle
             end
             window.Preview.Data = cells; window.Preview.ColumnName = data.Headers;
         end
-        function text = sourceLabel(window)
+        function text = sourceLabel(window, settings)
             % 画面に出す接続先の名前（パスワードを含む接続文字列は出さない）。
-            text = window.App.Settings.OdbcDsn; if isempty(text), text = '接続文字列'; end
+            if nargin < 2, settings = window.App.Settings; end
+            text = settings.OdbcDsn;
+            if isempty(text) || ~isempty(strtrim(settings.OdbcConnectionString)), text = '接続文字列'; end
         end
         function alert(window, text)
             if ~isempty(window.App.AlertFcn), window.App.AlertFcn(text, 'SQL を実行できませんでした', 'error'); return; end
             uialert(window.Window, text, 'SQL を実行できませんでした', 'Icon', 'error');
         end
-        function closeDialog(~, dialog)
+    end
+    methods (Static, Access = private)
+        function current = isCurrentRun(window, revision)
+            current = isvalid(window) && isvalid(window.Window);
+            if current
+                window.syncEditorSql();
+                current = window.SqlRevision == revision;
+            end
+        end
+        function finishRun(window)
+            if isvalid(window) && isvalid(window.Window)
+                window.Running = false;
+                window.RunButton.Enable = 'on';
+            end
+        end
+        function closeDialog(dialog)
             if ~isempty(dialog) && isvalid(dialog), close(dialog); end
         end
     end
