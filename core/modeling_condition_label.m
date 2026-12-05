@@ -7,7 +7,7 @@ label=condition.Kernel;
 if ~isfield(condition,'Regressor'), return; end
 quantile_text='';
 if isfield(condition,'Loss') && ~isempty(condition.Loss) && strcmp(condition.Loss.Type,'quantile')
-    quantile_text=sprintf('分位点τ=%g',condition.Loss.Quantile);
+    quantile_text=['分位点τ=' quantile_level_text(condition.Loss.Quantile)];
 end
 label=baseLabel(condition,quantile_text);
 end

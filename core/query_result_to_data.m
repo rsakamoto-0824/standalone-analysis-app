@@ -1,7 +1,8 @@
-function data = query_result_to_data(headers, cells, source_name)
+function data = query_result_to_data(headers, cells, source_name, max_rows, truncated)
 % クエリの結果（列名と、行 × 列の値の cell）を、Excel / CSV を開いたときと同じ形のデータ（read_input_data の戻り値）にする。
 % 値は数値（double）・文字（char）・空欄（missing）にそろえる。日時は「yyyy-MM-dd HH:mm:ss」の文字にする。
 % 列名が空・重複しているときは止める（SELECT で別名 AS を付けてもらう）。
+% ODBC から読み込むときは、実行時の行上限と打ち切りの有無を引き継ぐ。
 headers = cellstr(string(headers(:)'));
 if isempty(headers), error('query:columns', 'クエリの結果に列がありません。'); end
 if any(cellfun(@(name) isempty(strtrim(name)), headers))
@@ -14,6 +15,9 @@ if size(cells, 2) ~= numel(headers), error('query:shape', 'クエリの結果の
 for index = 1:numel(cells), cells{index} = normalize(cells{index}); end
 data = struct('FileName', char(source_name), 'Sheet', '', 'HeaderRow', 1, 'Headers', {headers}, 'Cells', {cells}, ...
     'RowNumbers', (1:size(cells, 1))');
+if nargin >= 5
+    data.Odbc = struct('Rows', size(cells, 1), 'MaxRows', max_rows, 'Truncated', logical(truncated));
+end
 end
 
 function value = normalize(value)

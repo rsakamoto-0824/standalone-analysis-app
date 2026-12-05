@@ -17,6 +17,8 @@ function result = build_windows(edition, make_installer, sample_folder, options)
 %   build\windows\<版>\application\   exe（Pro 版はサンプル・手順書も。Runtime を別に入れる場合の配布用）
 %   build\windows\<版>\installer\     MATLAB Runtime を同梱したインストーラー（推奨の配布物）
 %   build\windows\<版>\edition-manifest.json
+% ビルドが成功したときだけ配布先一式を切り替える。出力引数を受け取る場合は MATLAB Compiler の結果オブジェクトを返し、
+% その Files が参照する実行ファイル一式を build\windows\.compiler-results に保持する（配布用は上記）。
 arguments
     edition {mustBeTextScalar} = 'standard'
     make_installer (1, 1) logical = true
@@ -55,11 +57,18 @@ if options.Tests
 else
     warning('build_windows:noTests', 'テストを省いてビルドします（''Tests'', false）。');
 end
-output = fullfile(project_root, 'build', 'windows', edition);
-application_output = fullfile(output, 'application'); installer_output = fullfile(output, 'installer');
-staging = tempname; manifest = prepare_edition_build(project_root, edition, staging);
+windows_root = fullfile(project_root, 'build', 'windows');
+if ~isfolder(windows_root), mkdir(windows_root); end
+output = fullfile(windows_root, edition);
+build_output = tempname(windows_root);
+mkdir(build_output);
+cleanup_output = onCleanup(@() removeWorkFolder(build_output));
+application_output = fullfile(build_output, 'application');
+installer_output = fullfile(build_output, 'installer');
+staging = tempname;
 old_folder = pwd; old_path = path;
 cleanup = onCleanup(@() restoreBuild(old_folder, old_path, staging));
+manifest = prepare_edition_build(project_root, edition, staging);
 rmpath(fullfile(project_root, 'app'), fullfile(project_root, 'core'));
 cd(staging); addpath(fullfile(staging, 'core'), fullfile(staging, 'app'), '-begin');
 clear app_edition plot_shap_figures;
@@ -82,9 +91,21 @@ end
 
 additional = [{fullfile(staging, 'core'), fullfile(staging, 'app')}, deliverables, {fullfile(project_root, 'README.md')}];
 brand_icon = fullfile(staging, 'app', 'assets', 'pitool-icon.png');
+compiler_output = application_output;
+compiler_results = '';
+cleanup_compiler_results = onCleanup(@discardCompilerResults);
+if nargout > 0
+    % compiler.build.Results.Files は読取り専用。呼び出し側が受け取る場合はコンパイル時のパスを保つ。
+    compiler_results_root = fullfile(windows_root, '.compiler-results', edition);
+    if ~isfolder(compiler_results_root), mkdir(compiler_results_root); end
+    compiler_results = tempname(compiler_results_root);
+    mkdir(compiler_results);
+    compiler_output = fullfile(compiler_results, 'application');
+end
 result = compiler.build.standaloneWindowsApplication(fullfile(staging, 'app', entry_name), ...
     'ExecutableName', executable, 'ExecutableIcon', brand_icon, 'ExecutableSplashScreen', brand_icon, ...
-    'OutputDir', application_output, 'AdditionalFiles', additional, 'Verbose', 'on');
+    'OutputDir', compiler_output, 'AdditionalFiles', additional, 'Verbose', 'on');
+if nargout > 0, copyfile(compiler_output, application_output); end
 % Pro 版は exe と同じフォルダにもサンプルと手順書を置く（ZIP で配る場合に、利用者がすぐ開けるように）。
 if is_pro
     copyfile(staged_samples, fullfile(application_output, 'samples'));
@@ -96,7 +117,7 @@ if make_installer
     % ビルドする PC に、同じ更新版の MATLAB Runtime インストーラーが必要（compiler.runtime.download で入手）。
     try
         installer_options = {'ApplicationName', application_name, 'InstallerName', [executable '_Installer'], ...
-            'RuntimeDelivery', 'installer', 'Shortcut', fullfile(application_output, [executable '.exe']), ...
+            'RuntimeDelivery', 'installer', 'Shortcut', fullfile(compiler_output, [executable '.exe']), ...
             'InstallerIcon', brand_icon, 'InstallerSplash', brand_icon, 'AddRemoveProgramsIcon', brand_icon, ...
             'Version', APP_VERSION, 'Summary', '成膜・露光プロセスのモデリング・補間・実験計画をまとめて扱う解析アプリ', ...
             'OutputDir', installer_output, 'Verbose', 'on'};
@@ -104,22 +125,30 @@ if make_installer
         if ~isempty(deliverables), installer_options = [installer_options, {'AdditionalFiles', deliverables}]; end
         compiler.package.installer(result, installer_options{:});
     catch err
-        error('build_windows:installer', ['インストーラーを作れませんでした。exe は %s にできています。\n' ...
+        error('build_windows:installer', ['インストーラーを作れませんでした。直前の配布物はそのままです。\n' ...
             'MATLAB Runtime のインストーラーが必要です。インターネットに接続できる場合は compiler.runtime.download を実行し、' ...
             '接続できない場合は表示された URL から入手して［設定］→［MATLAB Compiler］で場所を指定してから、build_windows をやり直してください。\n詳細: %s'], ...
-            application_output, err.message);
+            err.message);
     end
 end
 
 manifest.Version = APP_VERSION; manifest.Installer = make_installer; manifest.Tests = options.Tests;
 manifest.SampleFolder = sample_folder; manifest.Samples = samples.Files; manifest.SampleSheets = samples.Sheets;
 manifest.Docs = is_pro;
-file = fopen(fullfile(output, 'edition-manifest.json'), 'w', 'n', 'UTF-8');
-if file < 0, error('build_windows:manifest', '版の確認ファイルを保存できません。'); end
-file_cleanup = onCleanup(@() fclose(file)); fprintf(file, '%s', jsonencode(manifest, 'PrettyPrint', true));
+[~, manifest.BuildId] = fileparts(build_output);
+publish_windows_build(build_output, output, executable, manifest);
+compiler_results = '';
+
+    function discardCompilerResults()
+        removeWorkFolder(compiler_results);
+    end
 end
 
 function restoreBuild(folder, previous_path, staging)
 cd(folder); path(previous_path); clear app_edition plot_shap_figures;
-if isfolder(staging), rmdir(staging, 's'); end
+removeWorkFolder(staging);
+end
+
+function removeWorkFolder(folder)
+if ~isempty(folder) && isfolder(folder), rmdir(folder, 's'); end
 end

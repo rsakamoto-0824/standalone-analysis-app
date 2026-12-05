@@ -102,7 +102,7 @@ classdef BayesPage < AppPage
                     'Progress', AnalysisController.progressReporter(dialog, '階層ベイズを中止しました。今回の結果は表示していません。以前の結果は残っています。'));
                 report = hierarchical_bayes(response, predictors, groups, names, group_names, options);
                 AnalysisController.closeProgress(dialog);
-                page.Report = report; page.showReport(report, response, group_names, groups);
+                page.Report = report; page.showReport(report, response, group_names, groups, data);
             catch err
                 AnalysisController.closeProgress(dialog); page.showError(err);
             end
@@ -124,11 +124,11 @@ classdef BayesPage < AppPage
             page.setState(page.Plan, sprintf('目的変数 %s を、説明変数 %d列・グループ「%s」ごとの係数で当てはめます。', ...
                 page.Response.Value, numel(page.Predictors.Value), page.Group.Value), true);
         end
-        function showReport(page, report, response, group_names, groups)
-            panel = page.Result; panel.clear();
+        function showReport(page, report, response, group_names, groups, source)
+            panel = page.Result; panel.clear(); panel.setSource(source);
             panel.setTable(page.TABLE_OVERALL, report.Overall); panel.setTable(page.TABLE_GROUPS, report.Groups);
             panel.setTable(page.TABLE_SPREAD, report.Spread);
-            panel.setTable(page.TABLE_FITTED, table(page.Source.Data.RowNumbers, string(group_names(groups)), response, report.Fitted, report.Residual, ...
+            panel.setTable(page.TABLE_FITTED, table(source.RowNumbers, string(group_names(groups)), response, report.Fitted, report.Residual, ...
                 'VariableNames', {'SourceRow', 'グループ', '実測', '予測_事後平均', '残差'}));
             page.drawGroups(report, group_names);
             ax = panel.addAxes(page.CHART_TRACE); hold(ax, 'on');

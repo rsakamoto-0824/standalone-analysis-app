@@ -296,7 +296,8 @@ classdef FurnacePage < AppPage
 
         % ================= ④ 結果 =================
         function showReport(page, report)
-            panel = page.Result; panel.clear(); page.Report = report; page.Charts = cell(1, numel(page.CHART_NAMES));
+            panel = page.Result; panel.clear(); panel.setSource(page.ReportSource);
+            page.Report = report; page.Charts = cell(1, numel(page.CHART_NAMES));
             page.Charts{1} = panel.addAxes(page.CHART_NAMES{1});
             page.addRmseCharts(unique(report.Comparison.Target, 'stable'));
             page.Charts{3} = panel.addAxes(page.CHART_NAMES{3});

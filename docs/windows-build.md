@@ -22,7 +22,7 @@ controller = launch_analysis_app;          % 通常版
 % controller = launch_analysis_app('pro'); % Pro版の画面を確認する場合
 ```
 
-ホーム画面と、左のメニュー（ホーム、1 APC 学習 〜 10 Help）が表示されます。R2025b 以外ではリリースエラーで止まります。
+ホーム画面と左のメニューが表示されます。通常版では「7 設定」「8 Help」、Pro 版では「12 設定」「13 Help」が末尾にあります。R2025b 以外ではリリースエラーで止まります。
 
 ## 3. 全機能の通し確認を実行する
 
@@ -32,7 +32,7 @@ addpath('tests');
 results = run_app_flow_check;
 ```
 
-アプリを実際に起動し、同梱サンプル（`samples/ProcessInsight_Samples.xlsx`）で次の23項目を、画面のボタンと同じ入口から順に実行します。数分かかります。設定とログは一時フォルダへ保存するため、利用者の設定は変わりません。
+アプリを実際に起動し、同梱サンプル（`samples/ProcessInsight_Samples.xlsx`）で下記の項目を、画面のボタンと同じ入口から順に実行します。数分かかります。設定とログは一時フォルダへ保存するため、利用者の設定は変わりません。
 
 | 項目 | 確認する内容 |
 |---|---|
@@ -40,7 +40,7 @@ results = run_app_flow_check;
 | APC | 2カーネルを交差検証あり・なしで比較、SHAP、保存、`Train_Model` だけの MAT、保存後検証、後からの SHAP 計算 |
 | Swing Curve（下地あり） | 下地の選択、膜厚が最後の説明変数、選択変更の反映 |
 | Swing Curve（下地なし・周期カーネル、Pro版の画面） | 周期の探索、探索範囲内の周期、保存後検証 |
-| データの傾向 | 単変量の傾向（文字の列・数値の列での色分け）と、Pro版の8種類のグラフ（ヒストグラム・相関・ANOVA・Parallel Coordinates・Parallel Sets・Sankey・PCA・クラスタリング）、PNG保存 |
+| データの傾向 | 単変量・Parallel Coordinates・Parallel Sets・Sankey・Alluvial と、Pro 版のヒストグラム・相関・ANOVA・PCA・クラスタリング、PNG 保存 |
 | 汎用回帰 | GPR・重回帰・PLS・ランダムフォレスト・バギング木の比較、`Regression_Model` と `Train_Model` の保存 |
 | Pro版の回帰 | EBM・XGBoost・LightGBM・CatBoost、XGBoost のグリッドサーチ（探索の表・推移のグラフ）、目的変数ごとの順位の並び、EBM の保存 |
 | Pro版の GPR | 加法カーネル、質的変数（APC サンプルの Lot）、質的変数とほかの方式の同時選択を止める、保存と水準の保持、Permutation Importance と VIP（PLS） |
@@ -55,12 +55,12 @@ results = run_app_flow_check;
 | ワードクラウド（Pro版の画面） | 単語の集計と図、形と色の反映 |
 | 設定 | テーマ・Fit method・文字の大きさの変更で学習結果が消えない、文字の大きさがすぐ全画面に反映される |
 | Help | 表示できる |
-| 通常版の画面 | swingperiodic・周期の探索範囲・拡張計画・Pro版のグラフ・Pro版の回帰方式・加法カーネル・質的変数・Sobol・因果探索・階層ベイズ・コピュラ・ワードクラウドが出ない、グラフで傾向を見るにグラフの種類・列・群の欄がなく単変量の傾向を描ける、設定が「7 設定」、Help に Pro 版だけの説明がない（Pro版では出る） |
+| 通常版の画面 | swingperiodic・周期の探索範囲・拡張計画・Pro版のグラフ・Pro版の回帰方式・加法カーネル・質的変数・Sobol・因果探索・階層ベイズ・コピュラ・ワードクラウドが出ない、通常版の5種類のグラフを選べる、「7 設定」と「8 Help」が表示される |
 | 細かい操作 | 説明変数の並べ替え、表・図の書出し、ヘッダー行を指定した CSV |
 | 結果の表示と出力 | 横並びの散布図、SHAP依存図の色の変数、予測・SHAPの1ファイル出力（CSV は BOM 付き）、基準周期の表示 |
 | 入力の誤り（実行時の自動確認） | 目的変数の重なり・未選択・下地なし・列の重複・WaferId の未選択を、実行時に説明つきで止める（学習しない） |
 
-**23項目すべて成功（Passed が true）であること**を確認し、結果を `verification.md` に記録してください。R2025b では SHAP も実際の `shapley` で計算します。失敗した項目は Note の内容を記録します。
+**全項目が成功（Passed が true）であること**を確認し、結果を `verification.md` に記録してください。R2025b では SHAP も実際の `shapley` で計算します。失敗した項目は Note の内容を記録します。
 
 ## 4. 単体テストを実行する
 
@@ -92,9 +92,9 @@ compiler.runtime.download   % インターネットに接続できる場合
 接続できない場合は、このコマンドが表示する URL から別の PC でダウンロードして持ち込み、MATLAB の［設定］→［MATLAB Compiler］で場所を指定します。
 
 ```matlab
-standard = build_windows('standard'); % 通常版（配布版）
-pro = build_windows('pro');           % Pro版
-standard = build_windows('standard', 'Tests', false); % テストを省いてすぐビルドする
+build_windows('standard'); % 通常版（配布版）
+build_windows('pro');      % Pro版
+build_windows('standard', 'Tests', false); % テストを省いてすぐビルドする
 ```
 
 ビルドの中でもテストを実行します。通常版は Pro 版だけの機能のテストを除いて（`run_tests('standard')`）、Pro版はすべて実行します。同じソースでテストが成功済みのときは `'Tests', false` で省けます（`edition-manifest.json` の `Tests` が `false` になります）。ソースを変えたあとは、テストありで確かめてから配ってください。
@@ -103,9 +103,11 @@ standard = build_windows('standard', 'Tests', false); % テストを省いてす
 |---|---|
 | `build/windows/<版>/installer/ProcessInsightTool_Installer.exe`（Pro版は `ProcessInsightToolPro_Installer.exe`） | **配布するもの**。MATLAB Runtime を同梱。Pro版はサンプルと手順書もアプリと一緒にインストールされる（通常版はアプリだけ） |
 | `build/windows/<版>/application/` | exe 本体と付随ファイル。Pro版は `samples`、`docs/user-guide` も（Runtime を別に入れて ZIP で配る場合に使う） |
-| `build/windows/<版>/edition-manifest.json` | 版（Edition）、Pro 専用ファイル（ProFiles）、バージョン、インストーラーの有無、テストの有無（Tests）、サンプル・手順書 |
+| `build/windows/<版>/edition-manifest.json` | 版（Edition）、Pro 専用ファイル（ProFiles）、バージョン、ビルド識別子（BuildId）、インストーラーの有無（Installer）、テストの有無（Tests）、サンプル・手順書 |
 
 **入口は `app/launch_analysis_app.m` で、App Designer での手作業は不要です。** 画面タイトルは通常版が「Process Insight Tool」、Pro版が「Process Insight Tool Pro」です。exe に同梱するのは `core/`、`app/` と、Pro版だけサンプル・手順書（`docs/user-guide`、生成用の `_src` を除く）で、動画などの大きなファイルは含めません。インストーラーを作らず exe だけを作るときは `build_windows('standard', false)` とします。
+
+版ごとの配布先は、指定のファイルがすべてそろってから更新します。ビルド中に失敗した場合は、前回成功した一式が残ります。exe だけのビルドが成功した場合、版情報の `Installer` は `false` になり、今回の出力先に `installer` フォルダはありません。
 
 通常版は Pro 専用の43ファイル（`prepare_edition_build` の一覧）を隔離ソースから除外してコンパイルし、Swing Curve の周期カーネル（swingperiodic）と周期の探索範囲、実験計画の拡張（既存の計画への追加）の画面も表示しません。Help も版ごとの内容で、通常版には Pro 版だけの説明を出しません。通常版の exe とインストーラーには、サンプルも手順書も入れません（2026-11-26 から。別に配ります）。Pro版には含めます。実行時の設定や引数で版を変更する機能はありません。
 
@@ -124,8 +126,6 @@ app.Controller = AnalysisController(app.UIFigure);
 MATLAB も MATLAB Runtime も入っていない Windows 64bit の PC に、5章のインストーラーでインストールして、以下を実施します（インターネットに接続しない状態で行うと、利用者の環境に近くなります）。配布版では3章の通し確認を実行できないため、手で確認します。
 
 - [ ] 起動してホーム画面と左のメニューが表示される。ウィンドウを閉じるとアプリが終了する。
-- [ ] 学習画面の「サンプルデータを開く」で同梱サンプルが開く（開けない場合は、同梱ファイルの配置を確認する）。
-- [ ] 「10 Help」から HTML 手順書が開く。
 - [ ] インストーラーだけで、アプリと MATLAB Runtime が入る（MATLAB 本体なし）。
 - [ ] Excel / CSV のシート・ヘッダー行の指定と、列の割当が動く。確認のボタンはなく、実行時に列の中身が自動で確認され、問題があれば理由を表示して止まる。
 - [ ] APC の24行で停止、25〜149行で注意、150行以上で注意なし。
@@ -145,7 +145,10 @@ MATLAB も MATLAB Runtime も入っていない Windows 64bit の PC に、5章�
 
 ### 版ごとの確認
 
-- [ ] 通常版で SHAP 分布・依存図を使え、レジスト膜厚のカーブ評価・拡張計画は表示されない。Help に Pro 版だけの用語・操作・関数のリンクがなく、手順書のボタンは利用者向けの1つだけ。インストール先の `docs/user-guide` には `user-manual.html` とその画像だけがある。
+- [ ] 通常版では「7 設定」と「8 Help」が表示される。別配布のサンプルを「サンプルデータを開く」で選べることと、別配布の利用手順書をブラウザで開けることを確認する。インストール先にはサンプル・手順書のフォルダがなく、Help に手順書ボタンは表示されない。
+- [ ] 通常版で Parallel Coordinates の複数列・グループ色の表示と PNG 保存、SHAP 分布・依存図が使える。レジスト膜厚のカーブ評価・拡張計画は表示されない。
+- [ ] Pro版では「12 設定」と「13 Help」が表示される。同梱サンプルを「サンプルデータを開く」で開け、Help から同梱手順書を開ける。
+- [ ] Pro版で ODBC を利用する場合は、対応する Windows 64 ビット ODBC ドライバーを用意し、「12 設定」で保存前に「接続テスト」を実行できる。[ODBC の接続・操作手順](user-guide/procedure-guide.html#odbc)
 - [ ] Pro版で三角関数・スプラインを切り替え、極値・区間ごとの山間／谷間の傾き・残差診断を表示できる。「グラフを大きく表示」で広く表示できる。APC 学習には Swing Curve 評価が付かない。
 
 実行した OS、MATLAB / Runtime の更新版、成功・失敗件数、結果を `verification.md` に追記してください。ここまで確認するまでは配布検証完了として扱いません。

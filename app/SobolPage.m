@@ -130,9 +130,10 @@ classdef SobolPage < AppPage
                 dialog = page.App.startProgress('Sobol感度解析', '準備しています。', true);
                 reporter = AnalysisController.progressReporter(dialog, 'Sobol感度解析を中止しました。今回の結果は表示していません。');
                 options.Progress = reporter;
-                given = []; fit = table();
+                given = []; fit = table(); source = [];
                 if strcmp(page.SourceKind, 'data')
-                    [inputs, response] = page.dataMatrices();
+                    source = page.Source.Data;
+                    [inputs, response] = page.dataMatrices(source);
                     dialog.Message = '代替モデルを学習しています（交差検証で当てはまりも確かめます）。'; drawnow;
                     [predictor, fit] = page.trainSurrogate(inputs, response, reporter);
                     if strcmp(page.Distribution.Value, 'empirical'), options.Marginals = num2cell(inputs, 1); end
@@ -144,7 +145,7 @@ classdef SobolPage < AppPage
                 end
                 result = calc_sobol_indices(predictor, lower, upper, names, options);
                 AnalysisController.closeProgress(dialog);
-                page.showResult(result, given, fit, label);
+                page.showResult(result, given, fit, label, source);
             catch err
                 AnalysisController.closeProgress(dialog); page.showError(err);
             end
@@ -237,12 +238,12 @@ classdef SobolPage < AppPage
             names = cellstr(string(page.Inputs.Value)); names = names(:)';
             names = names(~strcmp(names, page.Output.Value));
         end
-        function [inputs, response] = dataMatrices(page)
-            if isempty(page.Source.Data), error('sobol:noData', '①でデータを開いてください。'); end
+        function [inputs, response] = dataMatrices(page, source)
+            if isempty(source), error('sobol:noData', '①でデータを開いてください。'); end
             if strcmp(page.Output.Value, page.NONE), error('sobol:output', '①で出力（目的変数）の列を選んでください。'); end
             names = page.selectedInputs();
             if isempty(names), error('sobol:inputs', '①で入力の列を1列以上選んでください（出力と同じ列は除きます）。'); end
-            inputs = extract_numeric_columns(page.Source.Data, names); response = extract_numeric_columns(page.Source.Data, {page.Output.Value});
+            inputs = extract_numeric_columns(source, names); response = extract_numeric_columns(source, {page.Output.Value});
             if size(inputs, 1) < page.CV_FOLDS * 2, error('sobol:rows', 'データから解析するには %d 行以上が必要です。', page.CV_FOLDS * 2); end
         end
         function [predictor, fit] = trainSurrogate(page, inputs, response, reporter)
@@ -338,8 +339,8 @@ classdef SobolPage < AppPage
             page.setState(page.Plan, sprintf('入力 %d個 × 予測 %d 回（N × (入力の数＋2)）で計算します。', ...
                 count, page.SampleSize.Value * (count + 2)), true);
         end
-        function showResult(page, result, given, fit, label)
-            panel = page.Result; panel.clear(); table_data = result.Table;
+        function showResult(page, result, given, fit, label, source)
+            panel = page.Result; panel.clear(); panel.setSource(source); table_data = result.Table;
             if ~isempty(given), table_data.("S1_データから直接") = given(:); end
             panel.setTable(page.TABLE_INDICES, table_data);
             if ~isempty(fit), panel.setTable(page.TABLE_SURROGATE, fit); end

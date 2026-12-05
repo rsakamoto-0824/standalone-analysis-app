@@ -1,4 +1,4 @@
-function name = default_model_filename(kind, target)
+function name = default_model_filename(kind, target, condition)
 switch kind
     case 'apc', name = 'Train_Model.mat';
     case 'swing', name = 'SwingCurve_Model.mat';
@@ -9,5 +9,10 @@ switch kind
 end
 if nargin > 1 && ~isempty(target)
     [~, stem] = fileparts(name); name = [stem '_' matlab.lang.makeValidName(char(target)) '.mat'];
+end
+if nargin > 2 && ~isempty(condition.Loss) && strcmp(condition.Loss.Type, 'quantile')
+    [~, stem] = fileparts(name);
+    level = strrep(quantile_level_text(condition.Loss.Quantile), '.', 'p');
+    name = sprintf('%s_%s_tau_%s.mat', stem, condition.Regressor, level);
 end
 end

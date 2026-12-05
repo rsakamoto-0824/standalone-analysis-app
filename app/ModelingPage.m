@@ -265,7 +265,7 @@ classdef ModelingPage < AppPage
                 record = page.selectedRecord();
                 kind = page.Kind; if isa(record.Model, 'ProcessRegressionModel'), kind = 'regression'; end
                 path = page.App.chooseSaveFile({'*.mat', '学習済みモデル（*.mat）'}, ['選択モデルを保存: ' record.Target], ...
-                    default_model_filename(kind, record.Target));
+                    default_model_filename(kind, record.Target, record.Condition));
                 if isempty(path), return; end
                 page.saveSelectedTo(path);
             catch err
@@ -313,7 +313,7 @@ classdef ModelingPage < AppPage
         end
         function exportOutputTo(page, path)
             record = page.selectedRecord();
-            write_result_table(page.outputTable(record), path);
+            write_result_table(page.outputTable(record), path, record.Source);
             [~, base, extension] = fileparts(path);
             page.message(sprintf('予測・SHAPの出力を保存しました: %s（%s）', [base extension], page.recordLabel(record)));
             if isempty(record.Shap)
@@ -522,16 +522,17 @@ classdef ModelingPage < AppPage
         end
         function buildLossRow(page, grid)
             % GPR 以外の方式の損失関数。分位点を選ぶと、目的変数の τ 分位点（例：0.9 なら上側 10% の線）を予測する。
-            row = uigridlayout(grid, [1, 4]); row.Padding = [0, 0, 0, 0]; row.ColumnWidth = {150, '1x', 70, 70};
+            row = uigridlayout(grid, [1, 4]); row.Padding = [0, 0, 0, 0]; row.ColumnWidth = {150, '1x', 62, 126};
             uilabel(row, 'Text', '損失関数（GPR以外）', ...
                 'Tooltip', ['二乗誤差は目的変数の平均を予測します。分位点（ピンボール損失）は τ 分位点を予測します' ...
                 '（τ = 0.9 なら、実測の約9割がその値以下になる線）。GPR はこの設定によらず平均を予測します。']);
             page.LossChoice = uidropdown(row, 'Items', {page.LOSS_SQUARED, page.LOSS_QUANTILE}, 'Value', page.LOSS_SQUARED, ...
                 'ValueChangedFcn', @(~, ~) page.conditionsChanged());
             limits = ProcessRegressionModel.QUANTILE_LIMITS;
-            [~, page.QuantileLevel] = AppPage.numberField(row, '分位点 τ', page.DEFAULT_QUANTILE, limits, false);
-            page.QuantileLevel.Enable = 'off'; page.QuantileLevel.ValueChangedFcn = @(~, ~) page.conditionsChanged();
-            page.QuantileLevel.Tooltip = sprintf('%g〜%g。0.5 で中央値、0.9 で上側10%%の線、0.1 で下側10%%の線を予測します。', limits(1), limits(2));
+            uilabel(row, 'Text', '分位点 τ');
+            page.QuantileLevel = uieditfield(row, 'text', 'Value', quantile_level_text(page.DEFAULT_QUANTILE), ...
+                'Enable', 'off', 'ValueChangedFcn', @(~, ~) page.conditionsChanged(), ...
+                'Tooltip', sprintf('%g〜%g。複数の値はカンマか空白で区切ります（例：0.1, 0.5, 0.9）。', limits(1), limits(2)));
         end
         function buildCatBoostOrderRow(page, grid)
             % CatBoost の順序付きブースティングと、質的変数の Ordered Target Statistics で使う行の並べ方（Pro 版）。
@@ -784,7 +785,7 @@ classdef ModelingPage < AppPage
                     page.TreeCount.Enable = matlab.lang.OnOffSwitchState(page.Regressors.forest.Value || page.Regressors.bagging.Value);
                 end
                 page.Kernels.Enable = matlab.lang.OnOffSwitchState(page.Regressors.gpr.Value);
-                page.QuantileLevel.Enable = matlab.lang.OnOffSwitchState(strcmp(page.LossChoice.Value, page.LOSS_QUANTILE));
+                page.QuantileLevel.Enable = matlab.lang.OnOffSwitchState(page.usesQuantileLoss(page.selectedRegressors()));
                 if ~isempty(page.CatBoostOrder)
                     page.CatBoostOrder.Enable = matlab.lang.OnOffSwitchState(page.Regressors.catboost.Value && ~isempty(page.Source.Data));
                 end
@@ -852,7 +853,9 @@ classdef ModelingPage < AppPage
             extra = struct();
             if strcmp(page.Kind, 'generic')
                 extra.Loss = struct('Type', 'squared', 'Quantile', NaN);
-                if strcmp(page.LossChoice.Value, page.LOSS_QUANTILE), extra.Loss = struct('Type', 'quantile', 'Quantile', page.QuantileLevel.Value); end
+                if page.usesQuantileLoss(regressors)
+                    extra.Loss = struct('Type', 'quantile', 'Quantile', parse_quantile_levels(page.QuantileLevel.Value));
+                end
                 if any(strcmp(regressors, 'catboost')), extra.Order = page.catBoostOrderValues(); end
                 % 時系列の交差検証では、ハイパーパラメータの探索も同じ分け方で比べる。
                 if page.isTimeSplit(), extra.SplitOrder = page.timeOrderValues(page.workingData()); end
@@ -880,8 +883,15 @@ classdef ModelingPage < AppPage
             values = order_column_values(page.workingData(), page.CatBoostOrder.Value);
         end
         function count = conditionCount(page)
-            regressors = page.selectedRegressors(); count = numel(regressors);
-            if any(strcmp(regressors, 'gpr')), count = count - 1 + numel(page.Kernels.Value); end
+            regressors = page.selectedRegressors();
+            count = nnz(~strcmp(regressors, 'gpr'));
+            if page.usesQuantileLoss(regressors)
+                count = count * numel(parse_quantile_levels(page.QuantileLevel.Value));
+            end
+            if any(strcmp(regressors, 'gpr')), count = count + numel(page.Kernels.Value); end
+        end
+        function result = usesQuantileLoss(page, regressors)
+            result = ~isempty(page.LossChoice) && strcmp(page.LossChoice.Value, page.LOSS_QUANTILE) && any(~strcmp(regressors, 'gpr'));
         end
         function folds = validationFolds(page, ~)
             % 交差検証は利用者が選んだときだけ使う（条件の数によらない）。
@@ -911,7 +921,12 @@ classdef ModelingPage < AppPage
             if isempty(page.Source.Data) || targets == 0
                 page.setState(page.Plan, '「① データを開く」「② 変数を選ぶ」を済ませると実行できます。', false); return;
             end
-            count = page.conditionCount(); folds = page.validationFolds(count);
+            try
+                count = page.conditionCount();
+            catch err
+                page.setState(page.Plan, err.message, false); return;
+            end
+            folds = page.validationFolds(count);
             evaluation = '交差検証は使わず、学習データでの当てはまりで評価';
             if folds >= 2, evaluation = sprintf('%d分割の交差検証で評価', folds); end
             if folds >= 2 && page.isTimeSplit(), evaluation = sprintf('時系列の%d分割交差検証（前の行で学習し後の行で評価）で評価', folds); end
@@ -920,7 +935,11 @@ classdef ModelingPage < AppPage
             if page.isSearching()
                 trials = cellfun(@(name) page.Hyper.trialCount(name), intersect(page.selectedRegressors(), ProcessRegressionModel.TUNABLE_METHODS));
                 if any(trials > 0)
-                    search = sprintf(' ハイパーパラメータは合計%d通りを%d分割の交差検証で探索します（時間がかかります）。', sum(trials), page.Folds.Value);
+                    combinations = sum(trials);
+                    if page.usesQuantileLoss(page.selectedRegressors())
+                        combinations = combinations * numel(parse_quantile_levels(page.QuantileLevel.Value));
+                    end
+                    search = sprintf(' ハイパーパラメータは合計%d通りを%d分割の交差検証で探索します（時間がかかります）。', combinations, page.Folds.Value);
                 end
             end
             page.setState(page.Plan, sprintf('目的変数 %d列 × 条件 %d = %d モデルを学習します。%s、%s。%s', ...
@@ -1020,9 +1039,12 @@ classdef ModelingPage < AppPage
                 index = page.RowOrder(position); record = page.Records{index}; r2 = NaN; rmse = NaN;
                 if ~isempty(record.Metrics), r2 = record.Metrics.Value(1); rmse = record.Metrics.Value(2); end
                 saved = ''; if ~isempty(record.SavedPath), [~, base, extension] = fileparts(record.SavedPath); saved = [base extension]; end
+                source_name = page.fileNameOf(record.Source);
+                source_note = odbc_result_summary(record.Source);
+                if ~isempty(source_note), source_name = [source_name ' / ' source_note]; end
                 rows(position, :) = {record.Id, record.Run, record.Target, modeling_condition_label(record.Condition), ranks(index), r2, rmse, ...
                     ModelingPage.belowShare(record), ModelingPage.pinball(record), record.Scope, record.ShapStatus, record.Status, saved, strjoin(record.InputNames, ', '), ...
-                    page.fileNameOf(record.Source), record.Note};
+                    source_name, record.Note};
             end
             page.ModelTable.Data = cell2table(rows, 'VariableNames', ...
                 {'ID', '実行', '目的変数', 'モデル', '順位', 'R2', 'RMSE', '実測が予測以下の割合', 'ピンボール損失', '評価データ', 'SHAP', '状態', '保存先', '説明変数', '入力ファイル', '備考'});
@@ -1075,6 +1097,7 @@ classdef ModelingPage < AppPage
         end
         function showRecord(page, record)
             panel = page.Result; panel.clear();
+            panel.setSource(record.Source);
             if isempty(record.Model)
                 panel.setHeadline(sprintf('%s / %s：学習に失敗しました。\n理由: %s', record.Target, modeling_condition_label(record.Condition), record.Note));
                 return;
@@ -1114,24 +1137,25 @@ classdef ModelingPage < AppPage
             end
         end
         function drawComparison(page, record)
-            % 同じ実行・同じ目的変数の条件を、RMSEで比べる棒グラフ。
-            labels = {}; values = []; selected = 0;
-            for index = 1:numel(page.Records)
-                other = page.Records{index};
-                if isempty(other.Model) || other.Run ~= record.Run || ~strcmp(other.Target, record.Target), continue; end
-                labels{end + 1} = modeling_condition_label(other.Condition); values(end + 1) = other.Metrics.Value(2); %#ok<AGROW>
-                if other.Id == record.Id, selected = numel(values); end
-            end
-            if numel(values) < 2, return; end
+            % 一覧と同じまとまり・指標で条件を比べる。
+            current = find(cellfun(@(item) item.Id == record.Id, page.Records), 1);
+            [~, scores, groups] = model_rank_scores(page.Records);
+            members = find(groups == groups(current) & isfinite(scores));
+            if numel(members) < 2, return; end
+            labels = cellfun(@(item) modeling_condition_label(item.Condition), page.Records(members), 'UniformOutput', false);
+            values = scores(members);
+            selected = find(members == current, 1);
+            metric = 'RMSE';
+            if isQuantile(record.Condition), metric = 'ピンボール損失'; end
             ax = page.Result.addAxes(page.CHART_COMPARISON);
             bars = bar(ax, values, 'FaceColor', 'flat'); bars.CData = repmat([0.55, 0.70, 0.85], numel(values), 1);
-            if selected > 0, bars.CData(selected, :) = [0.12, 0.35, 0.58]; end
+            if ~isempty(selected), bars.CData(selected, :) = [0.12, 0.35, 0.58]; end
             ax.XTick = 1:numel(values); ax.XTickLabel = labels; ax.XTickLabelRotation = 20; ax.TickLabelInterpreter = 'none';
-            ylabel(ax, sprintf('RMSE（%s）', record.Scope)); grid(ax, 'on');
-            title(ax, sprintf('%s：条件ごとのRMSE（濃い色が選択中。小さいほど良い）', record.Target), 'Interpreter', 'none');
+            ylabel(ax, sprintf('%s（%s）', metric, record.Scope)); grid(ax, 'on');
+            title(ax, sprintf('%s：条件ごとの%s（濃い色が選択中。小さいほど良い）', record.Target, metric), 'Interpreter', 'none');
         end
         function showQuantileBand(page, record)
-            % 分位点回帰のモデルを選んだとき、同じ目的変数・同じ評価データの分位点のモデル（τ ごとに最新の1つ）を重ねて、
+            % 分位点回帰のモデルを選んだとき、同じ方式・目的変数・評価データの分位点のモデルを重ねて、
             % 予測の範囲を描く。τ が2つ以上あるときだけ描く。
             [members, taus] = page.quantileMembers(record);
             if numel(taus) < 2, return; end
@@ -1147,23 +1171,31 @@ classdef ModelingPage < AppPage
             [~, middle] = min(abs(taus - 0.5)); valid = all(isfinite(predictions), 2);
             rows = find(valid); [~, sorted] = sort(predictions(rows, middle)); rows = rows(sorted);
             page.drawQuantileAxes(page.Result.addAxes(page.CHART_QUANTILE_SORTED), (1:numel(rows))', actual(rows), predictions(rows, :), taus, ...
-                sprintf('中央に近い τ=%g の予測の小さい順', taus(middle)), summary);
+                sprintf('中央に近い τ=%s の予測の小さい順', quantile_level_text(taus(middle))), summary);
             % 並べ方2：元ファイルの行の順（時間の順に並んだデータで、範囲の変化を追う）。
             positions = record.SourceRows(:); positions = positions(valid);
             page.drawQuantileAxes(page.Result.addAxes(page.CHART_QUANTILE_ROWS), positions, actual(valid), predictions(valid, :), taus, ...
                 '元ファイルの行番号', summary);
         end
         function [members, taus] = quantileMembers(page, record)
-            % 重ねる分位点のモデル：学習に成功し、目的変数と評価データの行（元ファイルの行番号）が同じもの。同じ τ は最新を使う。
+            % 一括実行を優先し、1分位点ずつの学習では同じ入力・条件での過去の実行も使う。
             members = []; taus = [];
-            if ~isfield(record.Condition, 'Loss') || isempty(record.Condition.Loss) || ~strcmp(record.Condition.Loss.Type, 'quantile'), return; end
-            for index = numel(page.Records):-1:1
-                other = page.Records{index};
-                if isempty(other.Model) || ~strcmp(other.Target, record.Target) || ~isequal(other.SourceRows, record.SourceRows), continue; end
-                if ~isfield(other.Condition, 'Loss') || isempty(other.Condition.Loss) || ~strcmp(other.Condition.Loss.Type, 'quantile'), continue; end
-                tau = other.Condition.Loss.Quantile;
-                if any(abs(taus - tau) < 1e-12), continue; end
-                members(end + 1) = index; taus(end + 1) = tau; %#ok<AGROW> 重ねるモデルの数は一覧を見るまで分からない
+            if ~isQuantile(record.Condition), return; end
+            runs = cellfun(@(item) item.Run, page.Records);
+            groups = {find(runs == record.Run), find(runs ~= record.Run)};
+            for group = 1:numel(groups)
+                if numel(taus) >= 2, break; end
+                for index = fliplr(reshape(groups{group}, 1, []))
+                    other = page.Records{index};
+                    if isempty(other.Model) || ~strcmp(other.Target, record.Target) || ...
+                            ~strcmp(other.Condition.Regressor, record.Condition.Regressor) || ~isQuantile(other.Condition)
+                        continue;
+                    end
+                    if other.Run ~= record.Run && ~sameQuantileEvaluation(record, other), continue; end
+                    tau = other.Condition.Loss.Quantile;
+                    if any(taus == tau), continue; end
+                    members(end + 1) = index; taus(end + 1) = tau; %#ok<AGROW> 重ねるモデルの数は一覧を見るまで分からない
+                end
             end
             taus = taus(:);
         end
@@ -1171,10 +1203,12 @@ classdef ModelingPage < AppPage
             % 最小と最大の τ の線の間を帯で塗り、各 τ の線と実測の点を重ねる。
             hold(ax, 'on');
             patch(ax, [positions; flipud(positions)], [predictions(:, 1); flipud(predictions(:, end))], [0.55, 0.70, 0.85], ...
-                'FaceAlpha', 0.25, 'EdgeColor', 'none', 'DisplayName', sprintf('予測の範囲（τ=%g〜%g）', taus(1), taus(end)));
+                'FaceAlpha', 0.25, 'EdgeColor', 'none', 'DisplayName', ...
+                sprintf('予測の範囲（τ=%s〜%s）', quantile_level_text(taus(1)), quantile_level_text(taus(end))));
             colors = lines(numel(taus));
             for index = 1:numel(taus)
-                plot(ax, positions, predictions(:, index), '-', 'Color', colors(index, :), 'LineWidth', 1.4, 'DisplayName', sprintf('τ=%g', taus(index)));
+                plot(ax, positions, predictions(:, index), '-', 'Color', colors(index, :), 'LineWidth', 1.4, ...
+                    'DisplayName', ['τ=' quantile_level_text(taus(index))]);
             end
             scatter(ax, positions, actual, 14, [0.15, 0.15, 0.15], 'filled', 'DisplayName', '実測');
             hold(ax, 'off'); grid(ax, 'on'); xlabel(ax, x_label); ylabel(ax, '目的変数');
@@ -1329,8 +1363,7 @@ classdef ModelingPage < AppPage
         function share = belowShare(record)
             % 分位点回帰の条件だけ、評価データ（交差検証では学習に使っていない行の予測）で実測が予測以下の行の割合を返す。
             share = NaN;
-            if ~isfield(record.Condition, 'Loss') || isempty(record.Condition.Loss) || ~strcmp(record.Condition.Loss.Type, 'quantile') ...
-                    || isempty(record.Prediction)
+            if ~isQuantile(record.Condition) || isempty(record.Prediction)
                 return;
             end
             % 時系列の交差検証で予測のない行（NaN）は除く。
@@ -1345,4 +1378,15 @@ classdef ModelingPage < AppPage
             end
         end
     end
+end
+
+function result = isQuantile(condition)
+result = isfield(condition, 'Loss') && ~isempty(condition.Loss) && strcmp(condition.Loss.Type, 'quantile');
+end
+
+function same = sameQuantileEvaluation(record, other)
+% 元の行番号だけでは、異なるファイルや分割でも一致することがある。
+same = isequaln(record.Source, other.Source) && isequal(record.InputNames, other.InputNames) && ...
+    isequal(record.Columns, other.Columns) && isequaln(record.FoldId, other.FoldId) && ...
+    isequaln(rmfield(record.Condition, 'Loss'), rmfield(other.Condition, 'Loss'));
 end

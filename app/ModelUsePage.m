@@ -6,10 +6,10 @@ classdef ModelUsePage < AppPage
         ModelChoice
         ModelInfo
         Source
-        Mode
         Mapper
         Actual
         ComputeShap
+        DenoiseShap
         SelectionState
         RunButton
         Views
@@ -19,6 +19,7 @@ classdef ModelUsePage < AppPage
         Result
         Model = []
         ModelEntry = []
+        IsInPlaneModel = false
     end
     properties (Access = private)
         ModelListener
@@ -29,10 +30,8 @@ classdef ModelUsePage < AppPage
         PREDICT_CHUNK_ROWS = 5000
         NO_MODEL = 0
         NO_ACTUAL = '(実測値なし)'
-        MODE_GENERAL = '汎用推定（APC・Swing Curve・汎用回帰のモデル）'
-        MODE_IN_PLANE = '面内推定（既存の面内モデル。X・Y座標の2列）'
-        MODE_DENOISE = 'ノイズ除去用SHAP（Swing Curve：膜厚のSHAPだけを出力）'
         IN_PLANE_ROLES = {'X', 'Y'}
+        DENOISE_ROW_HEIGHT = 26
         TABLE_OUTPUT = '出力（入力・予測・SHAPを並べた表）'
     end
     methods
@@ -68,9 +67,11 @@ classdef ModelUsePage < AppPage
                 page.validateInputs();
                 settings = page.settings();
                 if settings.Bins > 0, validate_bin_count(settings.Bins, 'AnalysisApp'); end
-                matrix = page.mappedInput(); rows = page.Source.Data.RowNumbers;
+                source = page.Source.Data;
+                matrix = page.mappedInput(); rows = source.RowNumbers;
                 page.Result.clear();
-                if strcmp(page.Mode.Value, page.MODE_DENOISE) || page.ComputeShap.Value
+                page.Result.setSource(source);
+                if page.DenoiseShap.Value || page.ComputeShap.Value
                     dialog = page.App.startProgress('推定・SHAP', '推定と SHAP の計算をしています。行数が多いと時間がかかります。', true);
                 else
                     dialog = page.App.startProgress('推定', '推定しています。', true);
@@ -112,11 +113,8 @@ classdef ModelUsePage < AppPage
             page.Source = DataSourceControl(page, grid); page.Source.LoadedFcn = @(data) page.dataLoaded(data);
 
             panel = AppPage.section(left, '③ 列を割り当てる');
-            rows = {30, '1x', 30, 26};
+            rows = {'1x', 30, 26, 0};
             grid = uigridlayout(panel, [numel(rows), 2]); grid.RowHeight = rows; grid.ColumnWidth = {150, '1x'};
-            uilabel(grid, 'Text', '処理の種類');
-            modes = {page.MODE_GENERAL, page.MODE_IN_PLANE, page.MODE_DENOISE};
-            page.Mode = uidropdown(grid, 'Items', modes, 'ValueChangedFcn', @(~, ~) page.refreshRoles());
             holder = uigridlayout(grid, [1, 1]); holder.Padding = [0, 0, 0, 0]; holder.Layout.Column = [1, 2];
             page.Mapper = ColumnMapper(holder); page.Mapper.ChangedFcn = @() page.inputsChanged();
             uilabel(grid, 'Text', '評価用の実測列（任意）', 'Tooltip', '選ぶと、推定値との誤差（RMSE・R²など）も計算します。');
@@ -125,6 +123,9 @@ classdef ModelUsePage < AppPage
                 'Value', true, 'ValueChangedFcn', @(~, ~) page.inputsChanged(), ...
                 'Tooltip', 'どのモデルでも、各説明変数の SHAP 値と依存図を表示します。外すと推定だけを早く行います。');
             page.ComputeShap.Layout.Column = [1, 2];
+            page.DenoiseShap = uicheckbox(grid, 'Text', '膜厚のノイズ除去用SHAPを出力', 'Visible', 'off', ...
+                'Tooltip', 'Swing Curveの膜厚のSHAP値だけを、ノイズ除去用のshap_resist列に出力します。');
+            page.DenoiseShap.Layout.Row = 4; page.DenoiseShap.Layout.Column = [1, 2];
 
             page.SelectionState = AppPage.stateLabel(left);
             page.RunButton = AppPage.primaryButton(left, '④ 推定・SHAPを実行', @(~, ~) page.run());
@@ -159,17 +160,23 @@ classdef ModelUsePage < AppPage
             set(page.ModelChoice, 'Items', items, 'ItemsData', data, 'Value', selected);
         end
         function modelChanged(page)
+            previous_id = page.NO_MODEL;
+            if ~isempty(page.ModelEntry), previous_id = page.ModelEntry.Id; end
             id = page.ModelChoice.Value; page.Model = []; page.ModelEntry = [];
+            page.IsInPlaneModel = false;
             if id == page.NO_MODEL
                 page.ModelInfo.Value = {'モデルを選ぶと、説明変数の名前と順序を表示します。'};
             else
                 page.ModelEntry = page.App.Models.get(id); page.Model = page.ModelEntry.Model;
+                page.IsInPlaneModel = page.isLegacyInPlaneModel();
                 page.ModelInfo.Value = page.describeModel();
             end
-            page.refreshRoles();
+            page.refreshDenoiseControl(id ~= previous_id);
+            page.refreshRoles(id == previous_id);
         end
         function lines = describeModel(page)
             model = page.Model; names = page.displayNames();
+            if page.IsInPlaneModel, names = [page.IN_PLANE_ROLES, {'半径（X・Yから自動計算）'}]; end
             lines = {page.ModelEntry.Label; ['説明変数（順序どおり）: ' strjoin(names, ', ')]};
             if ~isequal(names, model.PredictorNames)
                 lines{end + 1} = ['モデル内の変数名: ' strjoin(model.PredictorNames, ', ')];
@@ -193,6 +200,29 @@ classdef ModelUsePage < AppPage
             names = cellstr(string(names(:)'));
         end
 
+        function matches = isLegacyInPlaneModel(page)
+            % 旧面内モデルはMATに方式名を持たず、学習入力の3列目にX・Yの半径を持つ。
+            matches = false;
+            if ~isa(page.Model, 'RegressionGP') || ~ismember(page.ModelEntry.Kind, {'loaded', 'in_plane'}), return; end
+            training = page.Model.X;
+            if ~isnumeric(training) || isempty(training) || size(training, 2) ~= 3, return; end
+            expected = sqrt(double(training(:, 1)).^2 + double(training(:, 2)).^2);
+            actual = double(training(:, 3));
+            % 元の座標を単精度で学習したモデルも、丸めの範囲で判定する。
+            tolerance = 4 * double(eps('single')) * max(expected, 1);
+            matches = all(isfinite(expected) & isfinite(actual) & abs(expected - actual) <= tolerance);
+        end
+
+        function refreshDenoiseControl(page, reset)
+            supported = ~isempty(page.Model) && isa(page.Model, 'RegressionGP') && istable(page.Model.X) && ...
+                strcmp(page.Model.PredictorNames{end}, 'RESIST_TH');
+            if reset || ~supported, page.DenoiseShap.Value = false; end
+            page.DenoiseShap.Visible = matlab.lang.OnOffSwitchState(supported);
+            heights = page.DenoiseShap.Parent.RowHeight;
+            heights{page.DenoiseShap.Layout.Row} = page.DENOISE_ROW_HEIGHT * supported;
+            page.DenoiseShap.Parent.RowHeight = heights;
+        end
+
         % ================= ② データ・③ 割当 =================
         function dataLoaded(page, data)
             selected = page.NO_ACTUAL;
@@ -201,14 +231,16 @@ classdef ModelUsePage < AppPage
             page.Views.SelectedTab = page.PreviewTab; page.refreshRoles();
             page.message(sprintf('%s を読み込みました（%d行）。', page.Source.fileName(), size(data.Cells, 1)));
         end
-        function refreshRoles(page)
+        function refreshRoles(page, keep_selections)
+            if nargin < 2, keep_selections = true; end
             roles = {}; headers = {};
             if ~isempty(page.Source.Data), headers = page.Source.Data.Headers; end
             if ~isempty(page.Model)
                 roles = page.displayNames();
-                if strcmp(page.Mode.Value, page.MODE_IN_PLANE), roles = page.IN_PLANE_ROLES; end
+                if page.IsInPlaneModel, roles = page.IN_PLANE_ROLES; end
             end
-            page.Mapper.setRoles(roles, headers, 'モデルと入力ファイルを選ぶと、モデルの説明変数ごとに入力列を選ぶ欄を表示します。');
+            page.Mapper.setRoles(roles, headers, 'モデルを選ぶと、説明変数ごとの割当欄を表示します。', ...
+                KeepSelections=keep_selections, ShowWithoutData=true);
             page.inputsChanged();
         end
         function inputsChanged(page)
@@ -230,13 +262,6 @@ classdef ModelUsePage < AppPage
         function validateInputs(page)
             if isempty(page.Model), error('AnalysisApp:noModel', '①でモデルを選んでください。'); end
             if isempty(page.Source.Data), error('AnalysisApp:noInput', '②で入力ファイルを開いてください。'); end
-            names = page.Model.PredictorNames;
-            if strcmp(page.Mode.Value, page.MODE_IN_PLANE) && numel(names) ~= 3
-                error('AnalysisApp:inPlaneModel', '面内推定は、X・Y・半径の3変数で学習した面内モデルで使用します（選択中のモデルは%d変数）。', numel(names));
-            end
-            if strcmp(page.Mode.Value, page.MODE_DENOISE) && (~istable(page.Model.X) || ~strcmp(names{end}, 'RESIST_TH'))
-                error('AnalysisApp:denoiseModel', 'ノイズ除去用SHAPは、最後の説明変数が RESIST_TH の Swing Curve モデルで使用します。');
-            end
             page.mappedInput();
         end
         function matrix = mappedInput(page)
@@ -258,7 +283,7 @@ classdef ModelUsePage < AppPage
             names = page.displayNames(); services = page.App.Services; extra = table();
             shap_columns = {}; shap_values = []; explainer = []; values = []; shap_inputs = matrix;
             limit = min(size(matrix, 1), page.App.Constants.MAX_SHAP_POINTS);
-            if strcmp(page.Mode.Value, page.MODE_IN_PLANE)
+            if page.IsInPlaneModel
                 [prediction, outside, warnings] = predict_in_plane(page.Model, matrix);
                 extra = table(outside, 'VariableNames', {'OutsideTrainingRange'});
                 page.showWarnings(warnings);
@@ -271,10 +296,10 @@ classdef ModelUsePage < AppPage
                     values_part = services.Predictor(page.Model, matrix(part, :)); prediction(part) = values_part(:);
                 end
             end
-            if strcmp(page.Mode.Value, page.MODE_DENOISE) || page.ComputeShap.Value
+            if page.DenoiseShap.Value || page.ComputeShap.Value
                 reporter(1, 1, 'SHAP を計算しています（この計算は、始まると終わってから止まります）');
             end
-            if strcmp(page.Mode.Value, page.MODE_DENOISE)
+            if page.DenoiseShap.Value
                 [resist, explainer, values] = services.Denoise(page.Model, matrix(:, 1:end-1), matrix(:, end));
                 shap_columns = {'shap_resist'}; shap_values = resist; shap_inputs = matrix;
             elseif page.ComputeShap.Value
