@@ -77,13 +77,13 @@ ${code('成否の件数を確認',`fprintf('Passed=%d, Failed=%d, Incomplete=%d\
 ${step('5-2','現行モデルとの互換性を確認する',`<p>現行アドインで作った旧モデルと、このアプリで同じデータ・同じ条件から作った新GPRモデルを準備します。照合する数値行列 <code>Xcheck</code> を用意して実行します。</p>${code('MATLAB コマンドウィンドウ',`comparison = compare_models('old.mat', 'new.mat', Xcheck);`)}${table(['モデル','Xcheck の列順'],[['APC / 従来の4列Swing Curve','SIN_TH → SIN_RN → NSG_TH → RESIST_TH の4列。'],['現行のSwing Curve','学習時のPredictorNamesと同じ順序。RESIST_THの1列から対応。'],['面内','X座標 → Y座標 → 半径の3列。半径は <code>sqrt(X.^2 + Y.^2)</code>。'],['汎用回帰のGPR','学習時と同じ P 列を同じ順序で渡します。']])}`,'属性の比較、予測差の最大値、予測の完全一致を確認すること。旧モデル未提供のまま「互換性確認済み」としないでください。')}
 ${step('5-3','インストーラーを作る',`${code('MATLAB コマンドウィンドウ',`compiler.runtime.download   % 最初に1回。同じ更新版の MATLAB Runtime インストーラーを用意する
 standard = build_windows('standard');
-pro = build_windows('pro');`)}<p><code>build_windows</code> は R2025b、Windows 64bit、必要製品を確認し、全テスト成功後に exe を作り、<strong>MATLAB Runtime を同梱したインストーラー</strong>を作ります。配布先の PC には MATLAB がない前提で、インストーラーを実行するだけでアプリと MATLAB Runtime が入ります。入口は <code>app/launch_analysis_app.m</code> です。通常版には Pro 専用のファイルを含めません。手順の詳細と、インターネットに接続できない PC での Runtime の用意は<a href="build-guide.html">ビルド手順書</a>を参照してください。</p>`,'<code>build/windows/standard/installer/ProcessInsightTool_Installer.exe</code> と <code>build/windows/pro/installer/ProcessInsightToolPro_Installer.exe</code> ができること。')}
+pro = build_windows('pro');`)}<p><code>build_windows</code> は R2025b、Windows 64bit、必要製品を確認し、全テスト成功後に exe を作り、<strong>MATLAB Runtime を同梱したインストーラー</strong>を作ります。配布先の PC には MATLAB がない前提で、インストーラーを実行するだけでアプリと MATLAB Runtime が入ります。入口は <code>app/launch_analysis_app.m</code> です。通常版には Pro 専用のファイルを含めません。手順の詳細と、インターネットに接続できない PC での Runtime の用意は<a href="build-guide.html">ビルド手順書</a>を参照してください。</p>`,'各版の <code>installer</code> フォルダにインストーラー（<code>.exe</code> または <code>.zip</code>）ができ、<code>edition-manifest.json</code> の <code>InstallerFile</code> にファイル名が記録されること。')}
 <pre class="mini-path">StandaloneAnalysisApp/
   build/
     windows/
-      standard/installer/ProcessInsightTool_Installer.exe     配布するもの（MATLAB Runtime 同梱）
+      standard/installer/ProcessInsightTool_Installer.*       .exe または .zip（MATLAB Runtime 同梱）
       standard/application/ProcessInsightTool.exe            exe 本体・サンプル・手順書
-      pro/installer/ProcessInsightToolPro_Installer.exe
+      pro/installer/ProcessInsightToolPro_Installer.*        .exe または .zip
       pro/application/ProcessInsightToolPro.exe
       （各版に edition-manifest.json）</pre>
 <p>ビルド成功画面・生成済みインストーラーのスクリーンショットはありません。この工程は Windows R2025b で未実施のため、実際の出力を担当者が確認して記録します。</p>
@@ -91,7 +91,7 @@ pro = build_windows('pro');`)}<p><code>build_windows</code> は R2025b、Windows
 
 
 add('runtime','配布とアプリの起動','INSTALL AND START',`
-${step('6-1','MATLAB のない PC にインストールする',`<ol><li>インストーラー（通常版は <code>ProcessInsightTool_Installer.exe</code>、Pro版は <code>ProcessInsightToolPro_Installer.exe</code>）を配布先の PC で実行します。</li><li>案内に従って進めると、アプリと MATLAB Runtime が入ります。MATLAB 本体とインターネット接続は要りません。管理者の権限が必要な場合があります。</li><li>通常版にはサンプルと手順書が入りません。別に配られたサンプルのブック（<code>ProcessInsight_Samples.xlsx</code>）は、各学習画面の <span class="ui-name">サンプルデータを開く</span> を押したときに表示される画面で選びます（起動中は同じブックを使います）。Pro版はサンプルと手順書も一緒に入ります。</li></ol>`)}
+${step('6-1','MATLAB のない PC にインストールする',`<ol><li>インストーラー（通常版は <code>ProcessInsightTool_Installer</code>、Pro版は <code>ProcessInsightToolPro_Installer</code>）を配布先の PC に移します。<code>.exe</code> はそのまま実行し、<code>.zip</code> は展開してから中のインストーラーを実行します。</li><li>案内に従って進めると、アプリと MATLAB Runtime が入ります。MATLAB 本体とインターネット接続は要りません。管理者の権限が必要な場合があります。</li><li>通常版にはサンプルと手順書が入りません。別に配られたサンプルのブック（<code>ProcessInsight_Samples.xlsx</code>）は、各学習画面の <span class="ui-name">サンプルデータを開く</span> を押したときに表示される画面で選びます（起動中は同じブックを使います）。Pro版はサンプルと手順書も一緒に入ります。</li></ol>`)}
 ${step('6-2','起動して最初の動作を確認する',`<ol><li>スタートメニューのショートカット（見つからない場合はインストール先の exe）から起動します。初回は時間がかかることがあります。</li><li>ホーム画面と左のメニューが表示されるまで待ちます。</li><li>機密情報のない確認用データで、読込・結果保存・ログ書込みを確認します。</li></ol>`,'MATLAB 本体が入っていない PC でも、必要な画面と機能が動くこと。')}
 ${note('アプリの利用中の通信','アプリから外部サービスへ測定データを送信する処理はありません。')}
 `);
@@ -201,15 +201,15 @@ ${shot('88-variables-qualitative','Pro版の汎用回帰 ②：説明変数の�
 add('prediction','保存モデルで推定・評価する','USER · PREDICTION',`
 <p class="section-intro">「5 保存モデルで推定・SHAP」は、推定と SHAP 解析を1つにまとめた画面です（以前の「保存モデルで推定」と「SHAP 解析」）。左の①〜④を上から進めると、右に結果を表示します。③の <span class="ui-name">SHAPも計算する</span>（初期状態で選択）により、どのモデル（APC・Swing Curve・汎用回帰〈ブースティング・Pro版の GPR を含む〉・面内）でも SHAP の分布と依存図を表示します。</p>
 ${step('9-1','① モデルを選ぶ',`<p><span class="ui-name">学習済みMATを開く</span> で MAT を読み込みます。<span class="ui-name">使用するモデル</span> では、読み込んだ MAT のほか、この起動中に学習したモデル（保存していないものを含む）も選べます。選ぶと、説明変数の名前と順序を表示します。信頼できる作成元の MAT だけを開いてください。</p>`)}
-${step('9-2','② データを開き、③ 列を割り当てる',`<ol><li>推定したいデータを開きます（操作は7章と同じ）。</li><li>選んだモデルが必要とする説明変数の名前と順序が表示されます。入力列をドロップダウンで選びます。列名が同じ場合は自動で選びます。面内モデルと判定された場合は X・Y 座標の2列を割り当て、半径はアプリが計算します。</li><li>誤差も見たいときは <span class="ui-name">評価用の実測列（任意）</span> を選びます。</li></ol>`)}
+${step('9-2','② データを開き、③ 列を割り当てる',`<ol><li>推定したいデータを開きます（操作は7章と同じ）。</li><li>選んだモデルが必要とする説明変数の名前と順序が表示されます。入力列をドロップダウンで選びます。列名が同じ場合は自動で選びます。旧面内モデルで X・Y 座標だけを入力する場合は、<span class="ui-name">X・Yから半径を計算する</span> を選んで2列を割り当てます。この設定を選ぶと、アプリが3列目の半径を計算します。</li><li>誤差も見たいときは <span class="ui-name">評価用の実測列（任意）</span> を選びます。</li></ol>`)}
 ${step('9-3','④ 実行する',`<p><span class="ui-name">④ 推定・SHAPを実行</span> を押します。列の割当は実行時に自動で確認します。</p>`,'「出力（入力・予測・SHAPを並べた表）」に、SourceRow・割り当てた説明変数の列・予測値が表示されること。実測列を選んだ場合は実測列・予測値・残差と、評価指標・列の要約・実測値と予測値・残差の横並びのグラフも表示します。')}
 ${shot('61-predict','保存モデルで推定：左で ①モデル ②データ ③列の割当 ④実行、右に結果')}
-<p>実測列を選ばない場合、RMSE・R² は計算しません。面内推定で学習範囲の外の座標が含まれると、警告と <code>OutsideTrainingRange</code> の列で知らせます。評価に使うデータがモデルの学習に使っていないものかどうかは、利用者が確認してください。</p>
+<p>実測列を選ばない場合、RMSE・R² は計算しません。「X・Yから半径を計算する」を選んで学習範囲の外の座標が含まれると、警告と <code>OutsideTrainingRange</code> の列で知らせます。評価に使うデータがモデルの学習に使っていないものかどうかは、利用者が確認してください。</p>
 `);
 
 add('shap','SHAP解析とアプリ内のグラフ','USER · SHAP',`
 <h3 id="save-free-shap">10-A　学習時のSHAP（MATを保存しなくても計算できます）</h3><p>学習画面の③で <span class="ui-name">SHAPも計算する</span> にチェックがあると、各モデルの学習後に先頭最大1000行で SHAP を計算します（評価指標は全行）。背景データは原仕様どおりモデル内の学習データです。計算を省いた場合や失敗した場合は、④で対象の行を選び <span class="ui-name">選択モデルのSHAPを計算</span> を押すと、その1モデルだけ計算します。MAT を保存する必要はありません。SHAP はモデルの予測への寄与を示す値で、因果関係を証明するものではありません。</p>
-<h3>10-B　別のデータでSHAPを確認する（5 保存モデルで推定・SHAP）</h3><ol><li>「5 保存モデルで推定・SHAP」を開き、①でモデルを選びます。MAT を開くほか、起動中に学習したモデルも保存せずに選べます。</li><li>②でデータを開き、③で選択したモデルの説明変数に列を割り当てます。<span class="ui-name">SHAPも計算する</span> を選んだままにします。</li><li>必要なら評価用の実測列を選び、<span class="ui-name">④ 推定・SHAPを実行</span> を押します（列の割当は実行時に自動で確認します）。</li></ol><p>結果の「出力（入力・予測・SHAPを並べた表）」に、元データの説明変数と予測値、行ごとの SHAP 値（SHAP_変数名。先頭最大1000行）を並べて、「グラフ」に SHAP 分布と、説明変数ごとの依存図を表示します。面内推定では、X・Y から求めた半径を含む3変数の SHAP です。質的変数を使って学習した Pro 版のモデルでは、文字の列を学習時の水準の番号に置き換えてから計算します。分布は shapley の計算結果を標準の swarmchart で描きます。行数が多いと時間がかかります。</p>
+<h3>10-B　別のデータでSHAPを確認する（5 保存モデルで推定・SHAP）</h3><ol><li>「5 保存モデルで推定・SHAP」を開き、①でモデルを選びます。MAT を開くほか、起動中に学習したモデルも保存せずに選べます。</li><li>②でデータを開き、③で選択したモデルの説明変数に列を割り当てます。<span class="ui-name">SHAPも計算する</span> を選んだままにします。</li><li>必要なら評価用の実測列を選び、<span class="ui-name">④ 推定・SHAPを実行</span> を押します（列の割当は実行時に自動で確認します）。</li></ol><p>結果の「出力（入力・予測・SHAPを並べた表）」に、元データの説明変数と予測値、行ごとの SHAP 値（SHAP_変数名。先頭最大1000行）を並べて、「グラフ」に SHAP 分布と、説明変数ごとの依存図を表示します。「X・Yから半径を計算する」を選んだ場合、X・Y から求めた半径を含む3変数の SHAP です。質的変数を使って学習した Pro 版のモデルでは、文字の列を学習時の水準の番号に置き換えてから計算します。分布は shapley の計算結果を標準の swarmchart で描きます。行数が多いと時間がかかります。</p>
 ${shot('62-shap-page','保存モデルで推定・SHAP：起動中に学習したモデルを選び、別のデータで SHAP 依存図を確認する','R2022b のため SHAP は代替計算で描いた参考画面です。')}
 <h3>10-C　ノイズ除去用SHAP</h3><p>③で <span class="ui-name">膜厚のノイズ除去用SHAPを出力</span> をオンにすると、対応する Swing Curve モデルについて、膜厚の SHAP 値だけを <code>shap_resist</code> として出力します。膜厚1列だけのモデルにも対応します。</p>
 <h3>10-D　Pro版：Swing Curve近似・極値膜厚・山間／谷間の傾き</h3><p>このカーブ評価と近似残差診断はPro版限定です。通常版はSHAP分布・依存図まで利用できます。APC学習画面にはPro版でもSwing Curve評価を表示しません。</p>

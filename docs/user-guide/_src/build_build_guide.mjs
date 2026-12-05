@@ -29,7 +29,7 @@ const EDITIONS = [
 const ui = (text) => `<span class="ui-name">${text}</span>`;
 const outputTree = (edition) => `<pre class="mini-path">${winPath(WORK, 'build', 'windows', edition.key)}${BACKSLASH}
   installer${BACKSLASH}
-    ${edition.exe}_Installer.exe   ← 配布するもの（MATLAB Runtime を同梱）
+    ${edition.exe}_Installer.exe または .zip   ← 配布するもの（MATLAB Runtime を同梱）
   application${BACKSLASH}
     ${edition.exe}.exe             exe 本体（インストーラーの中身と同じ）
     readme.txt など                MATLAB Compiler が作る付随ファイル${edition.key === 'pro' ? `
@@ -44,8 +44,8 @@ add('overview', '目的と対象', 'START HERE', `
 <p>この手順書は、<strong>Process Insight Tool の Windows 用インストーラーを作る担当者</strong>向けです。<strong>通常版（配布版）</strong>と<strong>Pro版</strong>の2種類を作ります。アプリの使い方は<a href="user-manual.html">配布版の利用手順書</a>を参照してください。</p>
 ${note('配布先の PC には MATLAB がない前提です', 'ビルドでは、アプリと <strong>MATLAB Runtime（アプリを動かすための無償の部品）を1つにまとめたインストーラー</strong>を作ります。利用者はそのインストーラーを実行するだけで使え、MATLAB 本体も、インストール時のインターネット接続も要りません。MATLAB と MATLAB Compiler が必要なのは、ビルドする PC だけです。')}
 ${table(['版', 'インストーラー', 'アプリの題名', '内容'], [
-  ['通常版（配布版）', '<code>ProcessInsightTool_Installer.exe</code>', 'Process Insight Tool', '学習・比較・保存（汎用回帰は GPR・重回帰・PLS・ランダムフォレスト・バギング木、Permutation Importance・VIP）、単変量・Parallel Coordinates・Parallel Sets・Sankey・Alluvial のグラフ、推定と SHAP（どのモデルでも分布図・依存図）、炉内補間、実験計画（評価指標つき）。<strong>インストーラーにはサンプルと手順書を入れません</strong>（別に配ります）。'],
-  ['Pro版', '<code>ProcessInsightToolPro_Installer.exe</code>', 'Process Insight Tool Pro', '通常版の機能に加えて、Swing Curve学習の周期カーネル（swingperiodic）と周期の探索範囲、レジスト膜厚の SHAP へのカーブ近似、極値・山間／谷間の傾き、近似残差の診断、追加のグラフ（ヒストグラム・相関・ANOVA・PCA・クラスタリング）、汎用回帰の EBM・XGBoost・LightGBM・CatBoost とハイパーパラメータの探索、GPR の加法カーネルと質的変数、Sobol感度解析（データまたは保存モデル）、因果探索、階層ベイズ、コピュラ乱数生成、拡張実験計画、ワードクラウド。サンプルと手順書もインストーラーに入れます。']])}
+  ['通常版（配布版）', '<code>ProcessInsightTool_Installer.exe</code> または <code>ProcessInsightTool_Installer.zip</code>', 'Process Insight Tool', '学習・比較・保存（汎用回帰は GPR・重回帰・PLS・ランダムフォレスト・バギング木、Permutation Importance・VIP）、単変量・Parallel Coordinates・Parallel Sets・Sankey・Alluvial のグラフ、推定と SHAP（どのモデルでも分布図・依存図）、炉内補間、実験計画（評価指標つき）。<strong>インストーラーにはサンプルと手順書を入れません</strong>（別に配ります）。'],
+  ['Pro版', '<code>ProcessInsightToolPro_Installer.exe</code> または <code>ProcessInsightToolPro_Installer.zip</code>', 'Process Insight Tool Pro', '通常版の機能に加えて、Swing Curve学習の周期カーネル（swingperiodic）と周期の探索範囲、レジスト膜厚の SHAP へのカーブ近似、極値・山間／谷間の傾き、近似残差の診断、追加のグラフ（ヒストグラム・相関・ANOVA・PCA・クラスタリング）、汎用回帰の EBM・XGBoost・LightGBM・CatBoost とハイパーパラメータの探索、GPR の加法カーネルと質的変数、Sobol感度解析（データまたは保存モデル）、因果探索、階層ベイズ、コピュラ乱数生成、拡張実験計画、ワードクラウド。サンプルと手順書もインストーラーに入れます。']])}
 <p>版はビルドのときに決まります。起動後の設定や引数で通常版を Pro 版へ切り替えることはできません。通常版には Pro 版だけの機能の画面と、そのためのファイルを含めません。</p>
 ${note('この手順書の範囲', 'ビルドは Windows 64bit の MATLAB R2025b でしか実行できないため、MATLAB の画面の画像は載せていません。操作はコマンドウィンドウへの入力で行います。2026-11-19 時点で、Windows での実際のビルドとインストールは未実施です。最初のビルドでは各章の「確認」を一つずつ確かめ、結果を <code>verification.md</code> に記録してください。', 'warning')}
 `);
@@ -119,14 +119,14 @@ fprintf('Passed=%d, Failed=%d, Incomplete=%d\\n', ...
 
 const quickBuild = (edition, number) => step(`${number}-2`, 'テストを省いてすぐビルドする（任意）', `${code('MATLAB コマンドウィンドウ', `build_windows('${edition.key}', 'Tests', false);`)}<p>テストを実行せずにビルドします（警告 <code>build_windows:noTests</code> が表示されます）。exe だけを作るときと組み合わせる場合は <code>build_windows('${edition.key}', false, '', 'Tests', false)</code> とします。<code>edition-manifest.json</code> の <code>"Tests"</code> が <code>false</code> になります。</p>`,
   '同じソースで3章のテストが成功していること。ソースを変えたあとは、テストありで一度ビルドするか3章を実行してから配ってください。');
-const buildSection = (edition, number) => step(`${number}-1`, 'ビルドを実行する', `${code('MATLAB コマンドウィンドウ', `build_windows('${edition.key}');`)}<p>次の順に自動で進みます。ビルドには十数分以上かかることがあります。途中のメッセージはコマンドウィンドウに表示されます。</p><ol><li>R2025b・Windows 64bit・必要な製品を確認します。</li>${edition.key === 'pro' ? '<li>インストーラーに入れるサンプルのフォルダを確かめます。</li>' : ''}<li>テストを実行します（失敗するとここで止まります）。${edition.key === 'pro' ? 'Pro版はすべてのテストを実行します。' : '通常版は <strong>Pro 版だけの機能のテストを除いて</strong>実行します（<code>run_tests(\'standard\')</code>）。'}</li><li>一時フォルダへソースを写し、${edition.key === 'pro' ? 'Pro 版だけの機能も含めて' : `<strong>Pro 版だけの${PRO_FILES.length}ファイルを除いて</strong>`}、版を「${edition.key === 'pro' ? 'Pro版' : '通常版'}」に固定します。</li><li>MATLAB Compiler で <code>${edition.exe}.exe</code> を作ります（<code>application</code> フォルダ）。${edition.key === 'pro' ? 'サンプルと手順書も中に入れます。' : '<strong>サンプルと手順書は入れません</strong>（別に配ります）。'}</li><li><strong>MATLAB Runtime を同梱したインストーラー</strong> <code>${edition.exe}_Installer.exe</code> を作ります（<code>installer</code> フォルダ）。${edition.key === 'pro' ? 'サンプルと手順書もアプリと一緒にインストールされます。' : 'インストールされるのはアプリだけです。'}</li><li>版の確認用ファイル <code>edition-manifest.json</code> を書き、一式がそろってから版ごとの配布先を更新します。</li></ol>`,
-  `<code>${winPath(WORK, 'build', 'windows', edition.key, 'installer', `${edition.exe}_Installer.exe`)}</code> ができていること。`);
+const buildSection = (edition, number) => step(`${number}-1`, 'ビルドを実行する', `${code('MATLAB コマンドウィンドウ', `build_windows('${edition.key}');`)}<p>次の順に自動で進みます。ビルドには十数分以上かかることがあります。途中のメッセージはコマンドウィンドウに表示されます。</p><ol><li>R2025b・Windows 64bit・必要な製品を確認します。</li>${edition.key === 'pro' ? '<li>インストーラーに入れるサンプルのフォルダを確かめます。</li>' : ''}<li>テストを実行します（失敗するとここで止まります）。${edition.key === 'pro' ? 'Pro版はすべてのテストを実行します。' : '通常版は <strong>Pro 版だけの機能のテストを除いて</strong>実行します（<code>run_tests(\'standard\')</code>）。'}</li><li>一時フォルダへソースを写し、${edition.key === 'pro' ? 'Pro 版だけの機能も含めて' : `<strong>Pro 版だけの${PRO_FILES.length}ファイルを除いて</strong>`}、版を「${edition.key === 'pro' ? 'Pro版' : '通常版'}」に固定します。</li><li>MATLAB Compiler で <code>${edition.exe}.exe</code> を作ります（<code>application</code> フォルダ）。${edition.key === 'pro' ? 'サンプルと手順書も中に入れます。' : '<strong>サンプルと手順書は入れません</strong>（別に配ります）。'}</li><li><strong>MATLAB Runtime を同梱したインストーラー</strong> <code>${edition.exe}_Installer.exe</code> または ZIP を作ります（<code>installer</code> フォルダ）。2 GB 以上の場合は ZIP になります。${edition.key === 'pro' ? 'サンプルと手順書もアプリと一緒にインストールされます。' : 'インストールされるのはアプリだけです。'}</li><li>版の確認用ファイル <code>edition-manifest.json</code> を書き、一式がそろってから版ごとの配布先を更新します。</li></ol>`,
+  `<code>${winPath(WORK, 'build', 'windows', edition.key, 'installer')}</code> に <code>edition-manifest.json</code> の <code>InstallerFile</code> が示すファイルがあること。`);
 
 add('build-standard', '通常版（配布版）をビルドする', 'STEP 4', `
 ${buildSection(EDITIONS[0], 4)}
 ${quickBuild(EDITIONS[0], 4)}
 ${outputTree(EDITIONS[0])}
-${note('インストーラーの作成で止まった場合', '今回の exe とインストーラーは配布先に出ず、前回成功した一式が残ります。MATLAB Runtime のインストーラーが見つからない場合は、2-2 を済ませてから、もう一度 <code>build_windows</code> を実行してください。インストーラーを作らず exe だけを作るときは <code>build_windows(\'standard\', false)</code> とします。このビルドに成功すると、今回の出力先に installer フォルダはなくなり、版情報の Installer は false になります。配布先では MATLAB Runtime を別に入れます。')}
+${note('インストーラーの作成で止まった場合', '今回の exe とインストーラーは配布先に出ず、前回成功した一式が残ります。MATLAB Runtime のインストーラーが見つからない場合は、2-2 を済ませてから、もう一度 <code>build_windows</code> を実行してください。インストーラーを作らず exe だけを作るときは <code>build_windows(\'standard\', false)</code> とします。このビルドに成功すると、今回の出力先に installer フォルダはなくなり、版情報の <code>Installer</code> は <code>false</code>、<code>InstallerFile</code> は空になります。配布先では MATLAB Runtime を別に入れます。')}
 `);
 
 add('build-pro', 'Pro版をビルドする', 'STEP 5', `
@@ -137,18 +137,18 @@ ${table(['Pro版だけに含めるファイル（通常版には含めない）'
 `);
 
 add('verify', '版の確認と、MATLAB のない PC での確認', 'STEP 6', `
-${step('6-1', '版の確認用ファイルを見る', `<p>各フォルダの <code>edition-manifest.json</code> をメモ帳で開き、今回のビルドの識別子 <code>BuildId</code> と成果物を確認します。</p>${table(['版', '確認すること'], [
+${step('6-1', '版の確認用ファイルを見る', `<p>各フォルダの <code>edition-manifest.json</code> をメモ帳で開き、識別子 <code>BuildId</code> と、配布するインストーラーのファイル名 <code>InstallerFile</code> を確認します。</p>${table(['版', '確認すること'], [
   ['通常版', '<code>"Edition": "standard"</code>、<code>"ProFiles"</code> が空（<code>[]</code>）、<code>"Installer": true</code>、<code>"Samples"</code> が空、<code>"Docs": false</code> であること。'],
   ['Pro版', `<code>"Edition": "pro"</code>、<code>"ProFiles"</code> に上の${PRO_FILES.length}ファイル、<code>"Installer": true</code>、<code>"Docs": true</code> であること。`],
   ['両方', '<code>"Tests"</code> が <code>true</code>（テストありでビルドした）か。<code>false</code> なら、同じソースでテストが成功していることを確かめてから配ります。']])}`)}
-${step('6-2', 'MATLAB の入っていない PC でインストールして確かめる', `<p>利用者と同じ条件で確かめるため、<strong>MATLAB も MATLAB Runtime も入っていない Windows PC</strong>（検証用の PC や仮想環境）を使います。インターネットに接続しない状態で行うと、利用者の環境に近くなります。</p><ol><li>インストーラーをダブルクリックし、案内に従ってインストールします（MATLAB Runtime も一緒に入ります）。</li><li>スタートメニューのショートカット（見つからない場合はインストール先の exe）から起動します。初回は時間がかかることがあります。</li><li>画面の題名とホームの見出しが、通常版は「Process Insight Tool（通常版）」、Pro版は「Process Insight Tool Pro（Pro版）」であることを確かめます。</li><li>「1 APC 学習」の ${ui('サンプルデータを開く')} でサンプルが開くことを確かめます（通常版は、ファイルを選ぶ画面が出るので、別に配るブック <code>ProcessInsight_Samples.xlsx</code> を選びます）。通常版は「7 設定」「8 Help」、Pro版は「12 設定」「13 Help」が表示されます。Pro版は「13 Help」の ${ui('利用者向け手順書を開く')} で手順書が開くことも確かめます。</li><li>版の違い：「2 Swing Curve学習」の ③ で、<strong>Pro版だけ</strong>カーネルに swingperiodic があり、周期の探索範囲の欄が表示されることを確かめます。モデルを作った後の ④ の ${ui('SHAP 依存: RESIST_TH')} で、Pro版だけ膜厚のカーブ近似の設定が表示されます。実験計画作成（通常版は「6」、Pro版は「10」）の方式に、Pro版だけ「拡張 D最適」「拡張 I最適」があることも確かめます。Help（通常版は「8」）は、通常版では swingperiodic・拡張実験計画などの用語がなく、手順書のボタンがなく、別配布の利用手順書をブラウザで開けることを確かめます。</li><li>サンプルでモデルを学習し、MAT を保存して、保存後検証がすべて成功することを確かめます。</li><li>ウィンドウ右上の × で閉じると、アプリが終了することを確かめます。</li></ol>`,
+${step('6-2', 'MATLAB の入っていない PC でインストールして確かめる', `<p>利用者と同じ条件で確かめるため、<strong>MATLAB も MATLAB Runtime も入っていない Windows PC</strong>（検証用の PC や仮想環境）を使います。インターネットに接続しない状態で行うと、利用者の環境に近くなります。</p><ol><li>ZIP の場合は展開します。インストーラーをダブルクリックし、案内に従ってインストールします（MATLAB Runtime も一緒に入ります）。</li><li>スタートメニューのショートカット（見つからない場合はインストール先の exe）から起動します。初回は時間がかかることがあります。</li><li>画面の題名とホームの見出しが、通常版は「Process Insight Tool（通常版）」、Pro版は「Process Insight Tool Pro（Pro版）」であることを確かめます。</li><li>「1 APC 学習」の ${ui('サンプルデータを開く')} でサンプルが開くことを確かめます（通常版は、ファイルを選ぶ画面が出るので、別に配るブック <code>ProcessInsight_Samples.xlsx</code> を選びます）。通常版は「7 設定」「8 Help」、Pro版は「12 設定」「13 Help」が表示されます。Pro版は「13 Help」の ${ui('利用者向け手順書を開く')} で手順書が開くことも確かめます。</li><li>版の違い：「2 Swing Curve学習」の ③ で、<strong>Pro版だけ</strong>カーネルに swingperiodic があり、周期の探索範囲の欄が表示されることを確かめます。モデルを作った後の ④ の ${ui('SHAP 依存: RESIST_TH')} で、Pro版だけ膜厚のカーブ近似の設定が表示されます。実験計画作成（通常版は「6」、Pro版は「10」）の方式に、Pro版だけ「拡張 D最適」「拡張 I最適」があることも確かめます。Help（通常版は「8」）は、通常版では swingperiodic・拡張実験計画などの用語がなく、手順書のボタンがなく、別配布の利用手順書をブラウザで開けることを確かめます。</li><li>サンプルでモデルを学習し、MAT を保存して、保存後検証がすべて成功することを確かめます。</li><li>ウィンドウ右上の × で閉じると、アプリが終了することを確かめます。</li></ol>`,
   'MATLAB のない PC で、インストールから学習・保存まで動くこと。')}
 `);
 
 add('distribute', '利用者へ配る', 'STEP 7', `
 ${table(['配る相手', '渡すもの'], [
-  ['一般の利用者', '<code>ProcessInsightTool_Installer.exe</code>（通常版）と、別に配るサンプル・<a href="user-manual.html">利用手順書</a>。通常版のインストーラーにはサンプルも手順書も入れないため、サンプル（<code>samples' + BACKSLASH + 'separate' + BACKSLASH + 'standard</code> の中身）と利用手順書（<code>docs' + BACKSLASH + 'user-guide' + BACKSLASH + 'user-manual.html</code> と <code>images</code>・<code>assets</code> フォルダ）は別に渡すか、社内の共有フォルダに置きます。'],
-  ['Pro版の利用者', '<code>ProcessInsightToolPro_Installer.exe</code>（Pro版）と、同じ利用手順書（Pro 版だけの機能は<a href="procedure-guide.html#shap">ビルド・利用手順書の10章</a>）']])}
+  ['一般の利用者', '<code>ProcessInsightTool_Installer.exe</code> または <code>ProcessInsightTool_Installer.zip</code>（通常版）と、別に配るサンプル・<a href="user-manual.html">利用手順書</a>。通常版のインストーラーにはサンプルも手順書も入れないため、サンプル（<code>samples' + BACKSLASH + 'separate' + BACKSLASH + 'standard</code> の中身）と利用手順書（<code>docs' + BACKSLASH + 'user-guide' + BACKSLASH + 'user-manual.html</code> と <code>images</code>・<code>assets</code> フォルダ）は別に渡すか、社内の共有フォルダに置きます。'],
+  ['Pro版の利用者', '<code>ProcessInsightToolPro_Installer.exe</code> または <code>ProcessInsightToolPro_Installer.zip</code>（Pro版）と、同じ利用手順書（Pro 版だけの機能は<a href="procedure-guide.html#shap">ビルド・利用手順書の10章</a>）']])}
 <ul><li>利用者の PC では、インストーラーを実行するだけで、アプリと MATLAB Runtime が入ります。MATLAB 本体とインターネット接続は要りません。</li><li>インストールに管理者の権限が必要な場合は、情報システムの窓口と手順を決めておきます。</li><li>アプリを更新するときは、新しいインストーラーを配ります。同じ MATLAB の更新版でビルドした場合、MATLAB Runtime は入れ直しになりません。</li></ul>
 ${note('インストーラーを使わない配り方（任意）', '<code>application</code> フォルダを ZIP にまとめて配る方法もあります。この場合は、配布先に MATLAB Runtime R2025b（ビルドに使った MATLAB と同じ更新版、またはそれ以降）を別にインストールする必要があります。通常はインストーラーで配ってください。')}
 ${note('「Windows によって PC が保護されました」と表示された場合', '署名のないインストーラーで表示されることがあります。実行してよいかは、会社の情報システムのルールに従ってください。', 'warning')}

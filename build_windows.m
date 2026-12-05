@@ -12,10 +12,10 @@ function result = build_windows(edition, make_installer, sample_folder, options)
 %   Pro 版：samples\installer\pro のファイルすべてと、docs\user-guide の手順書。サンプルを置き換えるときはこのフォルダの
 %           ファイルを差し替える（ブックの名前とシート名の条件は check_installer_samples が確かめる）。
 % 配布先のクライアント PC には MATLAB がない前提。インストーラーに MATLAB Runtime を同梱するため
-% （RuntimeDelivery = "installer"）、クライアント PC はインストーラーを1つ実行するだけで使える。
+% （RuntimeDelivery = "installer"）、クライアント PC はインストーラーを実行するだけで使える（ZIP は展開して実行）。
 % 出力：
 %   build\windows\<版>\application\   exe（Pro 版はサンプル・手順書も。Runtime を別に入れる場合の配布用）
-%   build\windows\<版>\installer\     MATLAB Runtime を同梱したインストーラー（推奨の配布物）
+%   build\windows\<版>\installer\     MATLAB Runtime を同梱したインストーラー（exe または ZIP）
 %   build\windows\<版>\edition-manifest.json
 % ビルドが成功したときだけ配布先一式を切り替える。出力引数を受け取る場合は MATLAB Compiler の結果オブジェクトを返し、
 % その Files が参照する実行ファイル一式を build\windows\.compiler-results に保持する（配布用は上記）。

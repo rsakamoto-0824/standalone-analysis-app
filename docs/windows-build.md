@@ -101,13 +101,15 @@ build_windows('standard', 'Tests', false); % テストを省いてすぐビル�
 
 | 出力 | 内容 |
 |---|---|
-| `build/windows/<版>/installer/ProcessInsightTool_Installer.exe`（Pro版は `ProcessInsightToolPro_Installer.exe`） | **配布するもの**。MATLAB Runtime を同梱。Pro版はサンプルと手順書もアプリと一緒にインストールされる（通常版はアプリだけ） |
+| `build/windows/<版>/installer/` | **配布するもの**。版情報の `InstallerFile` に記録された `ProcessInsightTool_Installer` または `ProcessInsightToolPro_Installer` の exe・ZIP。MATLAB Runtime を同梱。Pro版はサンプルと手順書もアプリと一緒にインストールされる |
 | `build/windows/<版>/application/` | exe 本体と付随ファイル。Pro版は `samples`、`docs/user-guide` も（Runtime を別に入れて ZIP で配る場合に使う） |
-| `build/windows/<版>/edition-manifest.json` | 版（Edition）、Pro 専用ファイル（ProFiles）、バージョン、ビルド識別子（BuildId）、インストーラーの有無（Installer）、テストの有無（Tests）、サンプル・手順書 |
+| `build/windows/<版>/edition-manifest.json` | 版（Edition）、Pro 専用ファイル（ProFiles）、バージョン、ビルド識別子（BuildId）、インストーラーの有無（Installer）とファイル名（InstallerFile）、テストの有無（Tests）、サンプル・手順書 |
+
+MATLAB Compiler はインストーラーのサイズが 2 GB 以上になると ZIP で出力します。ZIP の場合は展開してから、中のインストーラーを実行します。[MathWorks R2025b の仕様](https://www.mathworks.com/help/releases/R2025b/compiler/compiler.package.installer.html)
 
 **入口は `app/launch_analysis_app.m` で、App Designer での手作業は不要です。** 画面タイトルは通常版が「Process Insight Tool」、Pro版が「Process Insight Tool Pro」です。exe に同梱するのは `core/`、`app/` と、Pro版だけサンプル・手順書（`docs/user-guide`、生成用の `_src` を除く）で、動画などの大きなファイルは含めません。インストーラーを作らず exe だけを作るときは `build_windows('standard', false)` とします。
 
-版ごとの配布先は、指定のファイルがすべてそろってから更新します。ビルド中に失敗した場合は、前回成功した一式が残ります。exe だけのビルドが成功した場合、版情報の `Installer` は `false` になり、今回の出力先に `installer` フォルダはありません。
+版ごとの配布先は、指定のファイルがすべてそろってから更新します。ビルド中に失敗した場合は、前回成功した一式が残ります。exe だけのビルドが成功した場合、版情報の `Installer` は `false`、`InstallerFile` は空になり、今回の出力先に `installer` フォルダはありません。
 
 通常版は Pro 専用の43ファイル（`prepare_edition_build` の一覧）を隔離ソースから除外してコンパイルし、Swing Curve の周期カーネル（swingperiodic）と周期の探索範囲、実験計画の拡張（既存の計画への追加）の画面も表示しません。Help も版ごとの内容で、通常版には Pro 版だけの説明を出しません。通常版の exe とインストーラーには、サンプルも手順書も入れません（2026-11-26 から。別に配ります）。Pro版には含めます。実行時の設定や引数で版を変更する機能はありません。
 

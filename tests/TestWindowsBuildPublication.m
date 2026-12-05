@@ -16,6 +16,18 @@ classdef TestWindowsBuildPublication < matlab.unittest.TestCase
                 testCase.verifyFalse(isfolder(staged));
                 verifyBundle(testCase, output, exe, manifest);
 
+                [staged, exe, manifest] = bundle(files.Folder, edition, "zip", true);
+                installer = fullfile(staged, 'installer');
+                zip_file = [exe '_Installer.zip'];
+                zip(fullfile(installer, zip_file), {[exe '_Installer.exe']}, installer);
+                delete(fullfile(installer, [exe '_Installer.exe']));
+                publish_windows_build(staged, output, exe, manifest);
+                verifyBundle(testCase, output, exe, manifest, zip_file);
+                testCase.verifyFalse(isfile(fullfile(output, 'installer', [exe '_Installer.exe'])));
+                extracted = tempname(files.Folder);
+                unzip(fullfile(output, 'installer', zip_file), extracted);
+                testCase.verifyEqual(fileread(fullfile(extracted, [exe '_Installer.exe'])), manifest.BuildId);
+
                 [staged, exe, manifest] = bundle(files.Folder, edition, "second", false);
                 publish_windows_build(staged, output, exe, manifest);
                 verifyBundle(testCase, output, exe, manifest);
@@ -32,6 +44,8 @@ classdef TestWindowsBuildPublication < matlab.unittest.TestCase
 
                 [failed, exe, current] = bundle(files.Folder, edition, "incomplete", true);
                 delete(fullfile(failed, 'installer', [exe '_Installer.exe']));
+                writeArtifact(fullfile(failed, 'installer', [exe '_Installer.zip']), "");
+                writeArtifact(fullfile(failed, 'installer', 'another_Installer.zip'), "unrelated");
                 testCase.verifyError(@() publish_windows_build(failed, output, exe, current), ...
                     'build_windows:incompleteOutput');
                 verifyBundle(testCase, output, exe, previous);
@@ -77,7 +91,8 @@ if is_pro
 end
 end
 
-function verifyBundle(testCase, output, exe, manifest)
+function verifyBundle(testCase, output, exe, manifest, installer_file)
+if nargin < 5, installer_file = [exe '_Installer.exe']; end
 actual = jsondecode(fileread(fullfile(output, 'edition-manifest.json')));
 testCase.verifyEqual(actual.Edition, manifest.Edition);
 testCase.verifyEqual(actual.BuildId, manifest.BuildId);
@@ -86,8 +101,14 @@ testCase.verifyEqual(fileread(fullfile(output, 'application', [exe '.exe'])), ma
 testCase.verifyEqual(isfolder(fullfile(output, 'application', 'docs')), manifest.Docs);
 testCase.verifyEqual(isfolder(fullfile(output, 'application', 'samples')), manifest.Docs);
 if manifest.Installer
-    testCase.verifyEqual(fileread(fullfile(output, 'installer', [exe '_Installer.exe'])), manifest.BuildId);
+    testCase.verifyEqual(actual.InstallerFile, installer_file);
+    installer_path = fullfile(output, 'installer', installer_file);
+    testCase.verifyTrue(isfile(installer_path));
+    if endsWith(installer_file, '.exe')
+        testCase.verifyEqual(fileread(installer_path), manifest.BuildId);
+    end
 else
+    testCase.verifyEmpty(actual.InstallerFile);
     testCase.verifyFalse(isfolder(fullfile(output, 'installer')));
 end
 end

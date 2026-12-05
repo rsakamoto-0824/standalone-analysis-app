@@ -7,10 +7,23 @@ installer = fullfile(staged, 'installer');
 if ~isfile(fullfile(application, [executable '.exe']))
     error('build_windows:incompleteOutput', '作業先に実行ファイルがありません。直前の配布物を保持します。');
 end
-if manifest.Installer && ~isfile(fullfile(installer, [executable '_Installer.exe']))
-    error('build_windows:incompleteOutput', '作業先にインストーラーがありません。直前の配布物を保持します。');
-end
-if ~manifest.Installer && isfolder(installer)
+manifest.InstallerFile = '';
+if manifest.Installer
+    % MATLAB Compiler は容量に応じて ZIP か exe を生成する。両方ある場合は ZIP を配布する。
+    candidates = {[executable '_Installer.zip'], [executable '_Installer.exe']};
+    for index = 1:numel(candidates)
+        path = fullfile(installer, candidates{index});
+        if ~isfile(path), continue; end
+        artifact = dir(path);
+        if ~isempty(artifact) && artifact.bytes > 0
+            manifest.InstallerFile = artifact.name;
+            break
+        end
+    end
+    if isempty(manifest.InstallerFile)
+        error('build_windows:incompleteOutput', '作業先に配布できるインストーラー（exe または ZIP）がありません。直前の配布物を保持します。');
+    end
+elseif isfolder(installer)
     error('build_windows:incompleteOutput', '実行ファイルのみのビルドにインストーラーのフォルダがあります。');
 end
 if manifest.Docs && ~isfile(fullfile(application, 'docs', 'user-guide', 'user-manual.html'))
