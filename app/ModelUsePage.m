@@ -1,13 +1,12 @@
 classdef ModelUsePage < AppPage
     % 学習済みモデルを使う画面（保存モデルで推定・SHAP）。推定と SHAP 解析を1つにまとめた。
     % 左で ① モデル → ② データ → ③ 列の割当 → ④ 実行 の順に進み、右に推定結果と SHAP（分布・依存図）を表示する。
-    % どの保存モデル（APC・Swing Curve・汎用回帰・面内）でも、SHAP 依存図を表示できる。
+    % 保存モデルに記録された説明変数を使って推定し、SHAP 依存図を表示する。
     properties (SetAccess = private)
         ModelChoice
         ModelInfo
         Source
         Mapper
-        DeriveRadius
         Actual
         ComputeShap
         DenoiseShap
@@ -20,7 +19,6 @@ classdef ModelUsePage < AppPage
         Result
         Model = []
         ModelEntry = []
-        IsInPlaneModel = false
     end
     properties (Access = private)
         ModelListener
@@ -31,8 +29,6 @@ classdef ModelUsePage < AppPage
         PREDICT_CHUNK_ROWS = 5000
         NO_MODEL = 0
         NO_ACTUAL = '(実測値なし)'
-        IN_PLANE_ROLES = {'X', 'Y'}
-        RADIUS_ROW_HEIGHT = 26
         DENOISE_ROW_HEIGHT = 26
         TABLE_OUTPUT = '出力（入力・予測・SHAPを並べた表）'
     end
@@ -111,14 +107,9 @@ classdef ModelUsePage < AppPage
             page.Source = DataSourceControl(page, grid); page.Source.LoadedFcn = @(data) page.dataLoaded(data);
 
             panel = AppPage.section(left, '③ 列を割り当てる');
-            rows = {0, '1x', 30, 26, 0};
+            rows = {'1x', 30, 26, 0};
             grid = uigridlayout(panel, [numel(rows), 2]); grid.RowHeight = rows; grid.ColumnWidth = {150, '1x'};
-            page.DeriveRadius = uicheckbox(grid, 'Text', 'X・Yから半径を計算する', 'Visible', 'off', ...
-                'ValueChangedFcn', @(~, ~) page.radiusModeChanged(), ...
-                'Tooltip', '面内モデルにX・Y座標の2列を割り当てる場合に選びます。3列目の半径はX・Yから求めます。');
-            page.DeriveRadius.Layout.Row = 1; page.DeriveRadius.Layout.Column = [1, 2];
             holder = uigridlayout(grid, [1, 1]); holder.Padding = [0, 0, 0, 0]; holder.Layout.Column = [1, 2];
-            holder.Layout.Row = 2;
             page.Mapper = ColumnMapper(holder); page.Mapper.ChangedFcn = @() page.inputsChanged();
             uilabel(grid, 'Text', '評価用の実測列（任意）', 'Tooltip', '選ぶと、推定値との誤差（RMSE・R²など）も計算します。');
             page.Actual = uidropdown(grid, 'Items', {page.NO_ACTUAL}, 'Enable', 'off', 'ValueChangedFcn', @(~, ~) page.inputsChanged());
@@ -128,7 +119,7 @@ classdef ModelUsePage < AppPage
             page.ComputeShap.Layout.Column = [1, 2];
             page.DenoiseShap = uicheckbox(grid, 'Text', '膜厚のノイズ除去用SHAPを出力', 'Visible', 'off', ...
                 'Tooltip', 'Swing Curveの膜厚のSHAP値だけを、ノイズ除去用のshap_resist列に出力します。');
-            page.DenoiseShap.Layout.Row = 5; page.DenoiseShap.Layout.Column = [1, 2];
+            page.DenoiseShap.Layout.Row = 4; page.DenoiseShap.Layout.Column = [1, 2];
 
             page.SelectionState = AppPage.stateLabel(left);
             page.RunButton = AppPage.primaryButton(left, '④ 推定・SHAPを実行', @(~, ~) page.run());
@@ -170,7 +161,6 @@ classdef ModelUsePage < AppPage
                 page.ModelEntry = page.App.Models.get(id); page.Model = page.ModelEntry.Model;
             end
             changed = id ~= previous_id;
-            page.refreshRadiusControl(changed);
             if id == page.NO_MODEL
                 page.ModelInfo.Value = {'モデルを選ぶと、説明変数の名前と順序を表示します。'};
             else
@@ -181,7 +171,6 @@ classdef ModelUsePage < AppPage
         end
         function lines = describeModel(page)
             model = page.Model; names = page.displayNames();
-            if page.IsInPlaneModel, names = [page.IN_PLANE_ROLES, {'半径（X・Yから自動計算）'}]; end
             lines = {page.ModelEntry.Label; ['説明変数（順序どおり）: ' strjoin(names, ', ')]};
             if ~isequal(names, model.PredictorNames)
                 lines{end + 1} = ['モデル内の変数名: ' strjoin(model.PredictorNames, ', ')];
@@ -203,40 +192,6 @@ classdef ModelUsePage < AppPage
                 names = record.InputNames;
             end
             names = cellstr(string(names(:)'));
-        end
-
-        function matches = supportsRadiusDerivation(page)
-            % 学習入力で半径の関係が成り立つ汎用モデルもある。関係は手動で選べる条件にだけ使う。
-            matches = false;
-            if ~isa(page.Model, 'RegressionGP') || ~ismember(page.ModelEntry.Kind, {'loaded', 'in_plane'}), return; end
-            training = page.Model.X;
-            if ~isnumeric(training) || isempty(training) || size(training, 2) ~= 3, return; end
-            expected = sqrt(double(training(:, 1)).^2 + double(training(:, 2)).^2);
-            actual = double(training(:, 3));
-            % 元の座標を単精度で学習したモデルも、丸めの範囲で判定する。
-            tolerance = 4 * double(eps('single')) * max(expected, 1);
-            matches = all(isfinite(expected) & isfinite(actual) & abs(expected - actual) <= tolerance);
-        end
-
-        function refreshRadiusControl(page, reset)
-            supported = page.supportsRadiusDerivation();
-            if ~supported
-                page.DeriveRadius.Value = false;
-            elseif reset
-                % 保存MATだけでは学習方式を特定できないので、明示された面内モデルだけ初期選択する。
-                page.DeriveRadius.Value = strcmp(page.ModelEntry.Kind, 'in_plane');
-            end
-            page.IsInPlaneModel = supported && page.DeriveRadius.Value;
-            page.DeriveRadius.Visible = matlab.lang.OnOffSwitchState(supported);
-            heights = page.DeriveRadius.Parent.RowHeight;
-            heights{page.DeriveRadius.Layout.Row} = page.RADIUS_ROW_HEIGHT * supported;
-            page.DeriveRadius.Parent.RowHeight = heights;
-        end
-
-        function radiusModeChanged(page)
-            page.IsInPlaneModel = logical(page.DeriveRadius.Visible) && page.DeriveRadius.Value;
-            page.ModelInfo.Value = page.describeModel();
-            page.refreshRoles();
         end
 
         function refreshDenoiseControl(page, reset)
@@ -263,7 +218,6 @@ classdef ModelUsePage < AppPage
             if ~isempty(page.Source.Data), headers = page.Source.Data.Headers; end
             if ~isempty(page.Model)
                 roles = page.displayNames();
-                if page.IsInPlaneModel, roles = page.IN_PLANE_ROLES; end
             end
             page.Mapper.setRoles(roles, headers, 'モデルを選ぶと、説明変数ごとの割当欄を表示します。', ...
                 KeepSelections=keep_selections, ShowWithoutData=true);
@@ -310,7 +264,6 @@ classdef ModelUsePage < AppPage
             input.Target = target;
             input.Actual = actual;
             input.Bins = settings.Bins;
-            input.IsInPlane = page.IsInPlaneModel;
             input.ComputeShap = page.ComputeShap.Value;
             input.DenoiseShap = page.DenoiseShap.Value;
             input.Services = page.App.Services;
@@ -318,32 +271,25 @@ classdef ModelUsePage < AppPage
 
         % ================= ④ 実行 =================
         function prediction = runModel(page, input, reporter)
-            % 推定し、選んだときは SHAP も計算する。面内推定は X・Y から半径を求めてモデルへ渡すため、SHAP も3変数で計算する。
+            % 推定し、選んだときは SHAP も計算する。
             % reporter（進捗の関数）で途中停止を受け付ける。推定は PREDICT_CHUNK_ROWS 行ずつ計算し、そのたびに確かめる。
             % SHAP（とノイズ除去）は1回の計算のため、始まったら終わってから止まる。
             matrix = input.Matrix; model = input.ModelEntry.Model; services = input.Services;
-            names = input.DisplayNames; extra = table();
+            names = input.DisplayNames;
             shap_columns = {}; shap_values = []; explainer = []; values = []; shap_inputs = matrix;
             limit = min(size(matrix, 1), page.App.Constants.MAX_SHAP_POINTS);
-            if input.IsInPlane
-                [prediction, outside, warnings] = predict_in_plane(model, matrix);
-                extra = table(outside, 'VariableNames', {'OutsideTrainingRange'});
-                page.showWarnings(warnings);
-                shap_inputs = [matrix, sqrt(matrix(:, 1).^2 + matrix(:, 2).^2)]; names = model.PredictorNames;
-            else
-                count = size(matrix, 1); prediction = zeros(count, 1);
-                for first = 1:page.PREDICT_CHUNK_ROWS:count
-                    part = first:min(first + page.PREDICT_CHUNK_ROWS - 1, count);
-                    reporter(first - 1, count, sprintf('推定しています（%d / %d 行）', first - 1, count));
-                    values_part = services.Predictor(model, matrix(part, :)); prediction(part) = values_part(:);
-                end
+            count = size(matrix, 1); prediction = zeros(count, 1);
+            for first = 1:page.PREDICT_CHUNK_ROWS:count
+                part = first:min(first + page.PREDICT_CHUNK_ROWS - 1, count);
+                reporter(first - 1, count, sprintf('推定しています（%d / %d 行）', first - 1, count));
+                values_part = services.Predictor(model, matrix(part, :)); prediction(part) = values_part(:);
             end
             if input.DenoiseShap || input.ComputeShap
                 reporter(1, 1, 'SHAP を計算しています（この計算は、始まると終わってから止まります）');
             end
             if input.DenoiseShap
                 [resist, explainer, values] = services.Denoise(model, matrix(:, 1:end-1), matrix(:, end));
-                shap_columns = {'shap_resist'}; shap_values = resist; shap_inputs = matrix;
+                shap_columns = {'shap_resist'}; shap_values = resist;
             elseif input.ComputeShap
                 shap_inputs = shap_inputs(1:limit, :);
                 [explainer, values] = services.Shap(model, shap_inputs);
@@ -353,7 +299,7 @@ classdef ModelUsePage < AppPage
                 end
             end
             parts = struct('SourceRows', input.Source.RowNumbers, 'InputColumns', {input.InputColumns}, 'Inputs', matrix, ...
-                'TargetName', input.Target, 'Actual', input.Actual, 'Predicted', prediction, 'Extra', extra, ...
+                'TargetName', input.Target, 'Actual', input.Actual, 'Predicted', prediction, ...
                 'ShapColumns', {shap_columns}, 'ShapValues', shap_values);
             page.Result.setTable(page.TABLE_OUTPUT, combine_model_outputs(parts));
             if ~isempty(values)

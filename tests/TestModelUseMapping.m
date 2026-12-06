@@ -9,17 +9,15 @@ classdef TestModelUseMapping < matlab.unittest.TestCase
         end
     end
     methods (Test)
-        function modelSwitchUsesNewPredictorsAndKeepsLegacyOperations(testCase)
+        function modelSwitchUsesNewPredictorsAndKeepsSwingDenoise(testCase)
             fixture = testCase.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
             folder = fixture.Folder;
             index = (1:32)';
             x = sin(index / 7); y = cos(index / 9); thickness = index / 4;
             response = x + 0.4 * y + sin(thickness);
             generic = train_generic_gpr_model([x, y, thickness], response);
-            in_plane = train_in_plane_model([x, y], response);
             swing = train_swing_gpr_model(thickness, response, {'RESIST_TH'}, 'squaredexponential', 'exact');
             generic_path = fullfile(folder, 'generic.mat'); save_train_model(generic, generic_path);
-            plane_path = fullfile(folder, 'plane.mat'); save_train_model(in_plane, plane_path);
             swing_path = fullfile(folder, 'swing.mat'); save_train_model(swing, swing_path);
             input_path = fullfile(folder, 'input.csv');
             writetable(table(x, y, x, y, thickness, thickness, ...
@@ -39,24 +37,12 @@ classdef TestModelUseMapping < matlab.unittest.TestCase
             page.Source.open(input_path, '', 1);
             testCase.verifyEqual(page.Mapper.selection(), generic.PredictorNames);
             page.Mapper.select({'X', 'Y', 'RESIST_TH'});
-
-            page.openModel(plane_path);
-            testCase.verifyEqual(page.Mapper.Roles, in_plane.PredictorNames);
-            testCase.verifyTrue(logical(page.DeriveRadius.Visible));
-            testCase.verifyFalse(page.DeriveRadius.Value);
-            page.DeriveRadius.Value = true; page.DeriveRadius.ValueChangedFcn([], []);
-            testCase.verifyEqual(page.Mapper.Roles, {'X', 'Y'});
-            testCase.verifyEqual(page.Mapper.selection(), {'X', 'Y'});
-            testCase.verifyTrue(contains(string(page.ModelInfo.Value{2}), '半径'));
             page.ComputeShap.Value = false; page.run();
             output = page.Result.tableData(page.TABLE_OUTPUT);
-            testCase.verifyEqual(output.("予測値"), predict_in_plane(in_plane, [x, y]), 'AbsTol', 1e-10);
-            testCase.verifyTrue(ismember('OutsideTrainingRange', output.Properties.VariableNames));
+            testCase.verifyEqual(output.("予測値"), predict(generic, [x, y, thickness]), 'AbsTol', 1e-10);
 
             page.openModel(swing_path);
             testCase.verifyEqual(page.Mapper.selection(), {'RESIST_TH'});
-            testCase.verifyFalse(logical(page.DeriveRadius.Visible));
-            testCase.verifyFalse(page.DeriveRadius.Value);
             testCase.verifyTrue(logical(page.DenoiseShap.Visible));
             page.DenoiseShap.Value = true; page.run();
             output = page.Result.tableData(page.TABLE_OUTPUT);
@@ -92,6 +78,7 @@ classdef TestModelUseMapping < matlab.unittest.TestCase
             testCase.addTeardown(@() delete(window));
             app = AnalysisController(window, 'standard', folder);
             app.AlertFcn = @(text, title, icon) testCase.verifyNotEqual(icon, 'error', [title ': ' text]);
+            app.Services.Shap = @approximate_shap_for_check;
             app.selectPage('predict'); page = app.page('predict');
             id = app.Models.add(model, '学習した汎用モデル', 'generic');
             page.selectModel(id);
@@ -101,13 +88,19 @@ classdef TestModelUseMapping < matlab.unittest.TestCase
             before = page.Result.tableData(page.TABLE_OUTPUT);
 
             page.openModel(model_path);
+            testCase.verifyEqual(page.Mapper.Roles, model.PredictorNames);
             testCase.verifyEqual(page.Mapper.selection(), model.PredictorNames);
-            testCase.verifyTrue(logical(page.DeriveRadius.Visible));
-            testCase.verifyFalse(page.DeriveRadius.Value);
+            testCase.verifyEmpty(findobj(page.Body, 'Type', 'uicheckbox', 'Text', 'X・Yから半径を計算する'));
+            page.ComputeShap.Value = true;
             page.run();
             after = page.Result.tableData(page.TABLE_OUTPUT);
+            testCase.verifyFalse(ismember('OutsideTrainingRange', after.Properties.VariableNames));
             testCase.verifyEqual(after.("予測値"), expected, 'AbsTol', 1e-10);
             testCase.verifyEqual(after.("予測値"), before.("予測値"), 'AbsTol', 1e-10);
+            [~, expected_shap] = approximate_shap_for_check(model, input);
+            shap_columns = strcat('SHAP_', model.PredictorNames);
+            testCase.verifyEqual(after{:, shap_columns}, expected_shap, 'AbsTol', 1e-10);
+            testCase.verifyTrue(any(startsWith(page.Result.ChartNames, 'SHAP 依存')));
         end
     end
 end
