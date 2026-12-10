@@ -91,6 +91,9 @@ end
 
 additional = [{fullfile(staging, 'core'), fullfile(staging, 'app')}, deliverables, {fullfile(project_root, 'README.md')}];
 brand_icon = fullfile(staging, 'app', 'assets', 'pitool-icon.png');
+% 起動画像（exe を起動してから画面が出るまで・インストーラーの起動中に出る絵）は、アイコンではなく起動画面
+% （app/startup_splash.html）と同じ絵にする。MATLAB Compiler が 400 × 400 px に縮めるため正方形の画像を使う。
+splash_image = fullfile(staging, manifest.SplashImage);
 compiler_output = application_output;
 compiler_results = '';
 cleanup_compiler_results = onCleanup(@discardCompilerResults);
@@ -103,7 +106,7 @@ if nargout > 0
     compiler_output = fullfile(compiler_results, 'application');
 end
 result = compiler.build.standaloneWindowsApplication(fullfile(staging, 'app', entry_name), ...
-    'ExecutableName', executable, 'ExecutableIcon', brand_icon, 'ExecutableSplashScreen', brand_icon, ...
+    'ExecutableName', executable, 'ExecutableIcon', brand_icon, 'ExecutableSplashScreen', splash_image, ...
     'OutputDir', compiler_output, 'AdditionalFiles', additional, 'Verbose', 'on');
 if nargout > 0, copyfile(compiler_output, application_output); end
 % Pro 版は exe と同じフォルダにもサンプルと手順書を置く（ZIP で配る場合に、利用者がすぐ開けるように）。
@@ -118,7 +121,7 @@ if make_installer
     try
         installer_options = {'ApplicationName', application_name, 'InstallerName', [executable '_Installer'], ...
             'RuntimeDelivery', 'installer', 'Shortcut', fullfile(compiler_output, [executable '.exe']), ...
-            'InstallerIcon', brand_icon, 'InstallerSplash', brand_icon, 'AddRemoveProgramsIcon', brand_icon, ...
+            'InstallerIcon', brand_icon, 'InstallerSplash', splash_image, 'AddRemoveProgramsIcon', brand_icon, ...
             'Version', APP_VERSION, 'Summary', '成膜・露光プロセスのモデリング・補間・実験計画をまとめて扱う解析アプリ', ...
             'OutputDir', installer_output, 'Verbose', 'on'};
         % 通常版は同梱するファイルがない（空の AdditionalFiles は渡さない）。
