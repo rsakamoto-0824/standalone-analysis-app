@@ -35,6 +35,17 @@ classdef TestProductEnhancements < matlab.unittest.TestCase
             testCase.verifyFalse(contains(fileread(fullfile(standard,'app','plot_shap_figures.m')),'SwingCurveView'));
             testCase.verifyTrue(contains(fileread(fullfile(pro,'core','app_edition.m')),'''pro'''));
             testCase.verifyTrue(contains(fileread(fullfile(standard,'core','app_edition.m')),'''standard'''));
+            % exe とインストーラーの起動画像は、アイコンではなく版ごとの起動画面の絵（400 × 400 px の正方形）。
+            testCase.verifyEqual(a.SplashImage,'app/assets/pitool-splash.png'); testCase.verifyEqual(b.SplashImage,'app/assets/pitool-pro-splash.png');
+            testCase.verifyFalse(isfile(fullfile(standard,'app','assets','pitool-pro-splash.png')));
+            for built={{standard,a},{pro,b}}
+                image_file = fullfile(built{1}{1},built{1}{2}.SplashImage);
+                testCase.verifyTrue(isfile(image_file),image_file);
+                testCase.verifyEqual(size(imread(image_file),[1 2]),[400 400],image_file);
+                testCase.verifyTrue(ismember(built{1}{2}.SplashImage,built{1}{2}.Files));
+            end
+            source = fileread(fullfile(root,'build_windows.m'));
+            testCase.verifyTrue(contains(source,"'ExecutableSplashScreen', splash_image") && contains(source,"'InstallerSplash', splash_image"));
         end
         function installerSampleFoldersMatchEdition(testCase)
             % 通常版のサンプルは別に配る（samples/separate/standard。インストーラーには入れない）。ワードクラウド・拡張計画のサンプルは入れない。

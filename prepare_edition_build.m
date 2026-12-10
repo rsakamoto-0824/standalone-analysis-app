@@ -24,10 +24,15 @@ for folder = {'app', 'core'}
         copyfile(fullfile(project_root, relative), fullfile(staging, relative)); files{end+1} = relative; %#ok<AGROW>
     end
 end
+% exe とインストーラーの起動画像は版ごとに違う（Pro 版は「Pro」入り）。startup_splash.html と同じ絵で、
+% app/assets/_src/render_startup_splash.py が作る。
+SPLASH_IMAGES = struct('standard', 'pitool-splash.png', 'pro', 'pitool-pro-splash.png');
 icon_folder = fullfile(staging, 'app', 'assets');
 mkdir(icon_folder);
-copyfile(fullfile(project_root, 'app', 'assets', 'pitool-icon.png'), icon_folder);
-files{end+1} = 'app/assets/pitool-icon.png';
+for asset = {'pitool-icon.png', SPLASH_IMAGES.(edition)}
+    copyfile(fullfile(project_root, 'app', 'assets', asset{1}), icon_folder);
+    files{end+1} = ['app/assets/' asset{1}]; %#ok<AGROW>
+end
 writeFile(fullfile(staging, 'core', 'app_edition.m'), sprintf('function edition = app_edition()\nedition = ''%s'';\nend\n', edition));
 if strcmp(edition, 'standard')
     path = fullfile(staging, 'app', 'plot_shap_figures.m'); source = fileread(path);
@@ -39,7 +44,8 @@ if strcmp(edition, 'standard')
     source = [source(1:first-1), source(last:end)]; writeFile(path, source);
     assert(~contains(source, 'SwingCurveView'), 'build:proIsolation', '通常版にPro画面の呼出しが残っています。');
 end
-manifest = struct('Edition', edition, 'Files', {sort(files)}, 'ProFiles', {intersect(files, pro_files)});
+manifest = struct('Edition', edition, 'Files', {sort(files)}, 'ProFiles', {intersect(files, pro_files)}, ...
+    'SplashImage', ['app/assets/' SPLASH_IMAGES.(edition)]);
 end
 
 function writeFile(path, text)
